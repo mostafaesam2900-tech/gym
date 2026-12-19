@@ -1,0 +1,129 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Create Android project
+        env:
+          IC: iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAAABmJLR0QA/wD/AP+gvaeTAAACMklEQVR4nO3d0QnCMBRAURU/FfzoVA7jMA7jZA7gCuoNxsA5A7ShXN5P0nZ/vmw7+NZh9gJYm4BIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEcf3/L0+M+8GrP623g1X5v9adhApEIiERAJAIiERCJgEgERCIgEgGRCIhEQCSD98LG7uzwqXee/9j9MhOIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgkgnvxo/lBNJcJhCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBESy/F6Y70TPZQKRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREMvg80Dunc1Y/AfPP/DeexQiIREAkAiIREImASAREIiASAZEIiERAJPvzZZu9BhZmApEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQyQtTuhU/82PuWwAAAABJRU5ErkJggg==
+        run: |
+          mkdir -p proj/app/src/main/java/com/mostafa/gym proj/app/src/main/res/mipmap-xxxhdpi
+          cd proj
+          export KP=$(openssl rand -hex 16); echo "KP=$KP" >> $GITHUB_ENV; echo "::add-mask::$KP"
+          keytool -genkeypair -keystore release.jks -alias gym -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KP" -keypass "$KP" -dname "CN=Mostafa Gym" -noprompt
+          echo "$IC" | base64 -d > app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "GymMostafa"
+          include ':app'
+          EOF
+          cat > build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2g
+          android.useAndroidX=false
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'com.mostafa.gym'
+            compileSdk 34
+            defaultConfig {
+              applicationId 'com.mostafa.gym'
+              minSdk 24
+              targetSdk 34
+              versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+              versionName '1.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+            }
+            signingConfigs { rel { storeFile file('../release.jks'); storePassword System.getenv('KP'); keyAlias 'gym'; keyPassword System.getenv('KP') } }
+            buildTypes { release { minifyEnabled false; signingConfig signingConfigs.rel } }
+            compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.VIBRATE"/>
+            <application android:label="جيم مصطفى" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+                android:theme="@android:style/Theme.Material.NoActionBar" android:hardwareAccelerated="true" android:supportsRtl="true">
+              <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+                  android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" android:windowSoftInputMode="adjustResize">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+                <intent-filter>
+                  <action android:name="android.intent.action.VIEW"/>
+                  <category android:name="android.intent.category.DEFAULT"/>
+                  <category android:name="android.intent.category.BROWSABLE"/>
+                  <data android:scheme="https" android:host="mostafaesam2900-tech.github.io" android:pathPrefix="/gym"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/mostafa/gym/MainActivity.java <<'EOF'
+          package com.mostafa.gym;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.webkit.*;
+          public class MainActivity extends Activity {
+            static final String HOME = "https://mostafaesam2900-tech.github.io/gym/";
+            WebView w;
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              getWindow().setStatusBarColor(Color.parseColor("#0d1014"));
+              getWindow().setNavigationBarColor(Color.parseColor("#0b0e12"));
+              w = new WebView(this);
+              w.setBackgroundColor(Color.parseColor("#0d1014"));
+              WebSettings s = w.getSettings();
+              s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
+              s.setMediaPlaybackRequiresUserGesture(false); s.setCacheMode(WebSettings.LOAD_DEFAULT);
+              w.setWebChromeClient(new WebChromeClient());
+              w.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                  Uri u = r.getUrl();
+                  if ("mostafaesam2900-tech.github.io".equals(u.getHost())) return false;
+                  try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) {}
+                  return true;
+                }
+              });
+              setContentView(w);
+              if (b != null) w.restoreState(b); else w.loadUrl(target(getIntent()));
+            }
+            String target(Intent i) { Uri d = i == null ? null : i.getData(); return d != null ? d.toString() : HOME; }
+            @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getData() != null) w.loadUrl(i.getData().toString()); }
+            @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); w.saveState(o); }
+            @Override public void onBackPressed() { if (w.canGoBack()) w.goBack(); else super.onBackPressed(); }
+          }
+          EOF
+      - name: Build APK
+        working-directory: proj
+        run: gradle assembleRelease --no-daemon
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp proj/app/build/outputs/apk/release/app-release.apk GymMostafa.apk
+          gh release delete apk-latest -y --cleanup-tag -R ${{ github.repository }} || true
+          gh release create apk-latest GymMostafa.apk -R ${{ github.repository }} -t "Gym Mostafa APK" -n "Download GymMostafa.apk and install it."
