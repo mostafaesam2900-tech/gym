@@ -698,7 +698,7 @@ function r0(x){return Math.round(x)} function r1(x){return Math.round(x*10)/10}
 function money(x){return Math.round(x).toLocaleString('en-US')}
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},2400)}
 function loading(on){ $('#ov').innerHTML = on? '<div class="load">⏳ لحظة…</div>':''; }
-var API_URL='https://script.google.com/macros/s/AKfycbzjWfw9wUj0lkUYTjaa3T2wmD79HbUObuZsZ26_wgtEA6jiM4Zrc1GA4PWrw_KcitI/exec', KEY=null, APP_VER='2026.12.19-1826';
+var API_URL='https://script.google.com/macros/s/AKfycbzjWfw9wUj0lkUYTjaa3T2wmD79HbUObuZsZ26_wgtEA6jiM4Zrc1GA4PWrw_KcitI/exec', KEY=null, APP_VER='2026.12.19-1835';
 function setKey(){ var v=($('#kIn').value||'').trim(); var m=v.match(/k=([\w-]+)/); v=m?m[1]:v; if(!/^[\w-]{20,}$/.test(v)) return toast('المفتاح مش صح'); ls('gym_key',v); location.reload(); }
 function getKey(){ var m=location.hash.match(/k=([\w-]+)/); if(m){ ls('gym_key',m[1]); try{ history.replaceState(null,'',location.pathname); }catch(e){} } return ls('gym_key'); }
 function call(fn,args){
