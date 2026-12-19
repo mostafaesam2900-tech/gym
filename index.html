@@ -125,10 +125,10 @@ function ik(j,p,key,root,mid,end,a,b,toe,ft){
   if(toe){ j[toe]=add(T,ft,L.ft); }
 }
 function frontJoints(p){
-  p = Object.assign({t:180,hd:0,uar:10,far:5,ual:-10,fal:-5,thr:4,shr:0,thl:-4,shl:0}, p);
+  p = Object.assign({t:180,hd:0,uar:10,far:5,ual:-10,fal:-5,thr:4,shr:0,thl:-4,shl:0,sel:0}, p);
   const j={}; j.H=[0,0];
   j.S = add(j.H,p.t,L.torso); j.N=add(j.S,p.t,L.neck); j.HD=add(j.N,p.t+p.hd,L.head);
-  j.Sr=[j.S[0]+21,j.S[1]+4]; j.Sl=[j.S[0]-21,j.S[1]+4];
+  j.Sr=[j.S[0]+21,j.S[1]+4-p.sel]; j.Sl=[j.S[0]-21,j.S[1]+4-p.sel];
   j.Hr=[j.H[0]+11,j.H[1]]; j.Hl=[j.H[0]-11,j.H[1]];
   j.E1=add(j.Sr,p.uar,L.ua); j.W1=add(j.E1,p.far,L.fa);
   j.E2=add(j.Sl,p.ual,L.ua); j.W2=add(j.E2,p.fal,L.fa);
@@ -283,23 +283,23 @@ conc:{a:{t:140,th1:88,sh1:-4,th2:92,sh2:-2,ua1:-4,fa1:-6,ua2:60,fa2:40,anchor:{j
 pullapart:{view:'front',a:{uar:100,far:-100,ual:-100,fal:100,anchor:{j:'A1',x:142,y:214}},
   b:{uar:90,far:90,ual:-90,fal:-90}, eq:[{type:'spring'}]},
 wristcurl:{a:{t:150,th1:88,sh1:-4,th2:92,sh2:-2,ua1:10,fa1:84,ua2:14,fa2:86,anchor:{j:'H',x:92,y:168}},
-  eq:[{type:'bar',off:[12,14],offb:[12,-12]}], b:{}, fixed:[{type:'bench',x1:48,x2:114,y:180}]},
+  eq:[{type:'bar',off:[12,14],offb:[12,-12]}], b:{fa1:62,fa2:64}, fixed:[{type:'bench',x1:48,x2:114,y:180}]},
 necklat:{view:'front',a:{hd:18,uar:8,far:4,ual:-30,fal:-30,anchor:{j:'A1',x:150,y:214}},
   b:{hd:-26}, eq:[{type:'band',from:'HD',to:[30,34]}], fixed:[{type:'anchor',x:30,y:34},{type:'wall',x:22}]},
 // ---- warm-up
 jacks:{view:'front',a:{anchor:{j:'H',x:130,y:128}}, b:{uar:160,far:168,ual:-160,fal:-168,thr:18,shr:18,thl:-18,shl:-18}},
-armcircle:{view:'front',a:{uar:90,far:90,ual:-90,fal:-90,anchor:{j:'A1',x:142,y:214}}, arrow:'M206,92 a14,14 0 1,1 -1,0'},
+armcircle:{view:'front',a:{uar:60,far:60,ual:-60,fal:-60,anchor:{j:'A1',x:142,y:214}}, b:{uar:125,far:125,ual:-125,fal:-125}, arrow:'M206,92 a14,14 0 1,1 -1,0'},
 catcow:{a:{t:110,hd:40,th1:0,sh1:-90,ft1:-90,th2:2,sh2:-90,ft2:-90,ua1:0,fa1:0,ua2:3,fa2:2,anchor:{j:'K1',x:92,y:212}}, b:{hd:-35}},
-dislocate:{view:'front',a:{uar:150,far:150,ual:-150,fal:-150,anchor:{j:'A1',x:142,y:214}}, eq:[{type:'stick',from:'W1',to:'W2'}], arrow:'M200,40 q20,60 0,110'},
-scappull:{a:{ua1:178,fa1:178,ua2:182,fa2:182,th1:8,sh1:-60,th2:2,sh2:-66,ft1:30,ft2:24,anchor:{j:'W1',x:140,y:16}}, b:{anchor:{j:'W1',x:140,y:10}}, fixed:[{type:'pullbar',y:16,x1:40,x2:230}], noGround:true, arrow:'M190,110 l0,-30'},
+dislocate:{view:'front',a:{uar:25,far:25,ual:-25,fal:-25,anchor:{j:'A1',x:142,y:214}}, b:{uar:178,far:178,ual:-178,fal:-178}, eq:[{type:'stick',from:'W1',to:'W2'}], arrow:'M200,40 q20,60 0,110'},
+scappull:{a:{ua1:178,fa1:178,ua2:182,fa2:182,th1:8,sh1:-60,th2:2,sh2:-66,ft1:30,ft2:24,anchor:{j:'W1',x:140,y:16}}, b:{anchor:{j:'W1',x:140,y:5}}, fixed:[{type:'pullbar',y:16,x1:40,x2:230}], noGround:true, arrow:'M190,110 l0,-30'},
 pushup:{a:{t:116,th1:-64,sh1:-64,th2:-62,sh2:-62,ft1:0,ft2:0,ua1:0,fa1:0,ua2:2,fa2:1,anchor:{j:'W1',x:200,y:212}},
   b:{t:100,th1:-80,sh1:-80,th2:-78,sh2:-78,ua1:-58,fa1:-2,ua2:-55,fa2:0}},
 bwsquat:{a:{t:180,ua1:90,fa1:90,ua2:92,fa2:92}, b:{t:150,th1:98,sh1:-28,th2:100,sh2:-26,ua1:118,fa1:115,ua2:120,fa2:117}},
 bridge:{a:{t:270,ua1:90,fa1:90,ua2:92,fa2:92,ikA1:{x:178,y:214,hint:[0,-1]},ikA2:{x:182,y:214,hint:[0,-1]},anchor:{j:'H',x:124,y:206}},
   b:{t:288,anchor:{j:'H',x:122,y:185}}},
 legswing:{a:{t:180,th1:-38,sh1:-10,ua2:90,fa2:88,ua1:70,fa1:70,anchor:{j:'A2',x:120,y:214}}, b:{th1:62,sh1:5}},
-lunge:{a:{t:180,th1:85,sh1:-8,ft2:50,ikA2:{x:40,y:205,hint:[0,1]},ua1:178,fa1:180,ua2:182,fa2:184}},
-chintuck:{a:{t:180,hd:0,ua1:0,fa1:0,ua2:3,fa2:2}, b:{hd:-14}, arrow:'M178,40 l-20,0'},
+lunge:{a:{t:180,ua1:178,fa1:180,ua2:182,fa2:184}, b:{th1:85,sh1:-8,ft2:50,ikA2:{x:40,y:205,hint:[0,1]}}},
+chintuck:{a:{t:180,hd:0,ua1:0,fa1:0,ua2:3,fa2:2}, b:{hd:-22}, arrow:'M178,40 l-20,0'},
 };
 
 Object.assign(F,{
@@ -308,14 +308,14 @@ onearmrow:{a:{t:100,ua1:0,fa1:0,ua2:-2,fa2:0,th1:4,sh1:-4,ikA2:{x:96,y:172,hint:
 revfly:{a:{t:135,ua1:0,fa1:0,ua2:4,fa2:2,ikA1:{x:76,y:214,hint:[1,0]},ikA2:{x:70,y:214,hint:[1,0]},anchor:{j:'H',x:110,y:168}},
   b:{ua1:-48,fa1:-44,ua2:-44,fa2:-40}, eq:[{type:'db',at:['W1','W2']}], fixed:[{type:'pad',a:[124,184],b:[188,120],leg:[150,158]}]},
 dbkick:{a:{t:108,ua1:-78,fa1:0,ua2:30,fa2:20,th1:18,sh1:-10,th2:22,sh2:-8}, b:{fa1:-80}, eq:[{type:'db',at:['W1']}]},
-shrug:{view:'front',a:{uar:3,far:2,ual:-3,fal:-2,anchor:{j:'A1',x:142,y:214}}, eq:[{type:'db',at:['W1','W2']}], arrow:'M196,74 l0,-26'},
+shrug:{view:'front',a:{uar:3,far:2,ual:-3,fal:-2,sel:0,anchor:{j:'A1',x:142,y:214}}, b:{sel:9}, eq:[{type:'db',at:['W1','W2']}], arrow:'M196,74 l0,-26'},
 sliderlc:{a:{t:268,ua1:90,fa1:90,ua2:92,fa2:92,ikA1:{x:226,y:206,hint:[0,-1]},ikA2:{x:230,y:206,hint:[0,-1]},ft1:-10,ft2:-10,anchor:{j:'H',x:136,y:196}},
   b:{t:292,ikA1:{x:182,y:206,hint:[0,-1]},ikA2:{x:186,y:206,hint:[0,-1]},anchor:{j:'H',x:132,y:180}}, fixed:[{type:'box',x:168,y:214,w:70,h:8,c:'#ffd54a'}]},
 dblegcurl:{a:{t:270,hd:-10,ua1:-10,fa1:60,ua2:-14,fa2:56,th1:90,sh1:90,th2:92,sh2:92,ft1:180,ft2:180,anchor:{j:'H',x:150,y:166}},
   b:{sh1:200,sh2:202,ft1:110,ft2:110}, eq:[{type:'db',at:['A1']}], fixed:[{type:'bench',x1:56,x2:170,y:178}]},
 abduction:{a:{t:270,hd:-20,ua1:200,fa1:250,ua2:0,fa2:-90,th1:90,sh1:90,th2:92,sh2:92,ft1:180,ft2:180,anchor:{j:'H',x:136,y:196}},
   b:{th1:122,sh1:122,ft1:212}, arrow:'M232,170 l0,-30'},
-sideplank:{a:{t:250,ua1:5,fa1:-88,ua2:160,fa2:160,th1:70,sh1:70,th2:72,sh2:72,ft1:160,ft2:160,anchor:{j:'E1',x:80,y:206}}},
+sideplank:{b:{t:250}, a:{t:236,ua1:5,fa1:-88,ua2:160,fa2:160,th1:70,sh1:70,th2:72,sh2:72,ft1:160,ft2:160,anchor:{j:'E1',x:80,y:206}}},
 vkr:{a:{t:180,ua1:0,fa1:92,ua2:4,fa2:94,th1:6,sh1:-2,th2:2,sh2:-4,ft1:80,ft2:80,anchor:{j:'E1',x:126,y:110}},
   b:{th1:100,sh1:-2,th2:96,sh2:-6}, fixed:[{type:'pad',a:[94,40],b:[94,170]},{type:'pad',a:[94,112],b:[170,112]}]},
 assistpull:{a:{ua1:178,fa1:180,ua2:182,fa2:182,ft1:90,ft2:90,ikA1:{x:196,y:150,hint:[1,0]},ikA2:{x:200,y:150,hint:[1,0]},anchor:{j:'W1',x:140,y:36}},
@@ -348,7 +348,10 @@ var V3 = (function(){
     if(a&&b&&typeof a==='object'&&typeof b==='object'){ var o={},k; for(k in a) o[k]=(k in b)?lerpP(a[k],b[k],t):a[k]; for(k in b) if(!(k in a)) o[k]=b[k]; return o; }
     return t<0.5? a : b;
   }
-  function joints(ex,t){ var pa=ex.a, pb=ex.b?Object.assign({},ex.a,ex.b):ex.a; var p=ex.b? lerpP(pa,pb,t): pa; return ex.view==='front'? frontJoints(p): sideJoints(p); }
+  var DEF_F={t:180,hd:0,uar:10,far:5,ual:-10,fal:-5,thr:4,shr:0,thl:-4,shl:0,sel:0}, DEF_S={t:180,hd:0,ua1:0,fa1:0,ua2:0,fa2:0,th1:0,sh1:0,th2:0,sh2:0,ft1:90,ft2:90};
+  function joints(ex,t){ var pa=Object.assign({},ex.view==='front'?DEF_F:DEF_S,ex.a), pb=ex.b?Object.assign({},ex.a,ex.b):ex.a;
+    if(ex.b && ex.view!=='front'){ var miss=['ikA1','ikA2','ikW1','ikW2'].filter(function(k){return ex.b[k]&&!ex.a[k];});
+      if(miss.length){ var j0=sideJoints(pa), M={ikA1:'A1',ikA2:'A2',ikW1:'W1',ikW2:'W2'}; miss.forEach(function(k){ var q=j0[M[k]]; pa[k]={x:q[0],y:q[1],hint:ex.b[k].hint}; }); } } var p=ex.b? lerpP(pa,pb,t): pa; return ex.view==='front'? frontJoints(p): sideJoints(p); }
   function V(p,z){ var o=st&&st.o; if(o&&o.side) return new THREE.Vector3((p[0]-st.cx)/S,(GROUND+2-p[1])/S+(z||0)+o.lift,0); return new THREE.Vector3((p[0]-st.cx)/S,(GROUND+2-p[1])/S+((o&&o.lift)||0),z||0); }
 
   // ---------- materials ----------
@@ -463,7 +466,7 @@ var V3 = (function(){
       if(q.type==='db'){ (q.at||['W1']).forEach(function(w){ var d=dumbbell('z'); g.add(d); dyn.push(function(p){ var k=w==='W2'?'2':'1'; d.position.copy(p['G'+k]); }); }); }
       else if(q.type==='dbv' && st.o.pose==='hammer'){ ['1','2'].forEach(function(k){ var dd=dumbbell('y'); g.add(dd); dyn.push(function(p){ dd.position.copy(p['G'+k]); }); }); }
       else if(q.type==='dbv'){ var d=dumbbell('y'); g.add(d); dyn.push(function(p){ var a=p.G1,b=p.G2; if(a.distanceTo(b)<.45){ d.position.copy(a).lerp(b,.5); if(!st.o.front) d.position.z=0; } else d.position.copy(a); }); }
-      else if(q.type==='bar'){ var b=barbell(); g.add(b); var at=q.at||'W1'; dyn.push(function(p,j){ var o=(st.t<.5||!q.offb)?(q.off||[0,0]):q.offb; var base=at==='W1'? p.G1.clone() : V(j[at]); if(at==='W1'){ b.position.set(base.x, base.y, 0); return; } if(at==='H'){ b.position.set(base.x, base.y+.17, 0); return; } b.position.set(base.x+o[0]/S, base.y-o[1]/S, 0); }); }
+      else if(q.type==='bar'){ var b=barbell(); g.add(b); var at=q.at||'W1'; dyn.push(function(p,j){ var o0=q.off||[0,0], o1=q.offb||o0, o=[o0[0]+(o1[0]-o0[0])*st.t, o0[1]+(o1[1]-o0[1])*st.t]; var base=at==='W1'? p.G1.clone() : V(j[at]); if(at==='W1'){ b.position.set(base.x, base.y, 0); return; } if(at==='H'){ b.position.set(base.x, base.y+.17, 0); return; } b.position.set(base.x+o[0]/S, base.y-o[1]/S, 0); }); }
       else if(q.type==='plate'){ var d2=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.028,28),M.plate); d2.castShadow=true; g.add(d2); dyn.push(function(p,j){ if(q.at==='HD'){ var f=st.fwd||v(0,1,0); d2.position.copy(p.HD).addScaledVector(f,.125); d2.quaternion.setFromUnitVectors(UP,f); } else { var vv=p[q.at]||V(j[q.at]); d2.position.copy(vv).add(v(0,.02,0)); d2.quaternion.setFromUnitVectors(UP, st.fwd||UP); } }); }
       else if(q.type==='spring'){ var gs=new THREE.Group(); g.add(gs); var hs=[box(.05,.14,.05,M.frame),box(.05,.14,.05,M.frame)]; hs.forEach(function(x){gs.add(x);}); var sp=[0,1,2].map(function(){ var c=cyl(.014,.014,M.chrome,8); gs.add(c); return c; });
         dyn.push(function(p){ hs[0].position.copy(p.G1); hs[1].position.copy(p.G2); sp.forEach(function(c,i){ var o=v(0,(i-1)*.035,0); place(c,p.G1.clone().add(o),p.G2.clone().add(o)); }); }); }
