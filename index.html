@@ -377,6 +377,30 @@ var V3 = (function(){
     if(/فخذ|خلفية/.test(txt)) h.th=1; if(/مؤخرة/.test(txt)) h.glute=1; if(/سمانة|النعلية/.test(txt)) h.sh=1; if(/بطن|جانبية البطن/.test(txt)) h.abs=1; if(/رقبة/.test(txt)) h.neck=1; if(/أسفل الضهر/.test(txt)) h.abs=1;
     return h; }
 
+  function handG(){ // palm + 4 fingers wrapped around grip axis (local x) + thumb; palm on local -z
+    var g=new THREE.Group(), R=.032;
+    var palm=box(.088,.09,.03,M.skin); palm.receiveShadow=false; palm.position.set(0,-.036,-R); g.add(palm); var heel=cyl(.02,.02,M.skin,12); heel.receiveShadow=false; heel.rotation.z=Math.PI/2; heel.scale.y=.084; heel.position.set(0,-.08,-R); g.add(heel);
+    var fb=new THREE.Matrix4().makeBasis(new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0),new THREE.Vector3(1,0,0));
+    [[-.033,.0105,.92],[-.011,.012,1],[.011,.012,1],[.033,.011,.96]].forEach(function(f){
+      var m=new THREE.Mesh(new THREE.TorusGeometry(R,f[1],8,16,Math.PI*1.38*f[2]),M.skin); m.castShadow=true;
+      m.quaternion.setFromRotationMatrix(fb); m.position.x=f[0]; g.add(m);
+      var kn=ball(f[1]*1.05,M.skinD); kn.position.set(f[0],.012,-R-.004); g.add(kn); });
+    var tb=new THREE.Matrix4().makeBasis(new THREE.Vector3(0,0,-1),new THREE.Vector3(0,-1,0),new THREE.Vector3(-1,0,0));
+    var th=new THREE.Mesh(new THREE.TorusGeometry(R+.006,.0125,8,14,Math.PI*.95),M.skin); th.castShadow=true; th.quaternion.setFromRotationMatrix(tb);
+    var tp=new THREE.Group(); tp.add(th); g.add(tp);
+    var tbase=ball(.02,M.skin); tbase.position.set(0,-.05,-R+.004); tp.add(tbase);
+    var grip=new THREE.Group(); while(g.children.length>1) grip.add(g.children[1]); g.add(grip);
+    var open=new THREE.Group(); [[-.033,.055,.0095],[-.011,.068,.011],[.011,.072,.011],[.033,.064,.0105]].forEach(function(f){
+      var m=cyl(f[2],f[2]*.85,M.skin,10); m.position.set(f[0],.009+f[1]/2,-R); m.scale.y=f[1]; open.add(m); });
+    var ot=cyl(.012,.01,M.skin,10); ot.scale.y=.06; ot.position.set(0,-.03,-R+.004); ot.rotation.z=0; open.add(ot); g.add(open);
+    g.userData={thumb:tp, grip:grip, open:open, othumb:ot}; return g; }
+  function gripSides(ex,mode){ var s={W1:0,W2:0}; if(mode) return {W1:1,W2:1};
+    (ex.fixed||[]).forEach(function(q){ if(q.type==='pullbar'||q.type==='dip') s.W1=s.W2=1; });
+    (ex.eq||[]).forEach(function(q){ var t=q.type, at=q.at;
+      if(t==='bar'||t==='dbv'||t==='spring'||t==='stick'){ s.W1=s.W2=1; }
+      else if(t==='db'||t==='plate'){ (Array.isArray(at)?at:[at||'W1']).forEach(function(k){ if(k in s) s[k]=1; }); }
+      else if(t==='band'){ [q.from,q.to].forEach(function(k){ if(typeof k==='string'&&k in s) s[k]=1; }); } });
+    return s; }
   // ---------- body ----------
   function buildBody(hi){
     var B={}, g=new THREE.Group(), add=function(m){ g.add(m); return m; };
@@ -387,7 +411,7 @@ var V3 = (function(){
     B.eyeL=add(ball(.012,M.hair)); B.eyeR=add(ball(.012,M.hair));
     ['1','2'].forEach(function(s){
       B['delt'+s]=add(ball(.075,hi.delt?M.hi:M.body)); B['ua'+s]=add(cyl(.058,.044,mm('ua'))); B['el'+s]=add(ball(.044,M.bodyD));
-      B['fa'+s]=add(cyl(.045,.032,hi.fa?M.hi:M.skin)); B['hand'+s]=add(box(.1,.085,.06,M.skin)); B['knk'+s]=add(box(.1,.02,.03,M.skinD)); B['thumb'+s]=add(cyl(.016,.014,M.skin));
+      B['fa'+s]=add(cyl(.045,.032,hi.fa?M.hi:M.skin)); B['hand'+s]=add(handG());
       B['hp'+s]=add(ball(.085,hi.glute?M.hi:M.short)); B['th'+s]=add(cyl(.088,.062,mm('th'))); B['kn'+s]=add(ball(.06,M.bodyD));
       B['sh'+s]=add(cyl(.062,.04,hi.sh?M.hi:M.skin)); B['ft'+s]=add(box(.11,.075,.25,M.shoe)); B['lat'+s]=add(cyl(.09,.04,hi.lat?M.hi:M.body));
     });
@@ -436,11 +460,15 @@ var V3 = (function(){
       var ga=o.gripY? v(0,1,0) : (o.front? v(0,0,1) : v(0,0,1));
       var gx=ga.clone().addScaledVector(fd,-ga.dot(fd)); if(gx.lengthSq()<1e-4) gx=fwd.clone().cross(fd); gx.normalize();
       var gz=new THREE.Vector3().crossVectors(gx,fd).normalize();
-      var mtx=new THREE.Matrix4().makeBasis(gx,fd,gz); B['hand'+s].position.copy(hc); B['hand'+s].quaternion.setFromRotationMatrix(mtx);
-      B['knk'+s].quaternion.copy(B['hand'+s].quaternion); B['knk'+s].position.copy(hc).addScaledVector(fd,.045);
-      var mid3=o.front? v(p.S.x,hc.y,hc.z) : v(hc.x,hc.y,0); var tdir=gx.clone(); if(tdir.dot(new THREE.Vector3().subVectors(mid3,hc))<0) tdir.negate();
-      var t0=hc.clone().addScaledVector(fd,-.02).addScaledVector(tdir,.045), t1=t0.clone().addScaledVector(fd,.05).addScaledVector(tdir,.015);
-      place(B['thumb'+s],t0,t1);
+      var pn=gz.clone(), ref=new THREE.Vector3().subVectors(p['S'+s],p['E'+s]); ref.addScaledVector(fd,-ref.dot(fd));
+      if(ref.lengthSq()<.0004) ref=fwd.clone(); if(pn.dot(ref)<0) pn.negate(); // local +z = palm-facing direction (toward the bend); palm block sits on -z behind the handle
+      var gx2=new THREE.Vector3().crossVectors(fd,pn).normalize();
+      var H=B['hand'+s], gr=st.grip?st.grip['W'+s]:1; H.userData.grip.visible=!!gr; H.userData.thumb.visible=!!gr; H.userData.open.visible=!gr;
+      if(!gr && (fd.y<-.6 || p['W'+s].y<.14)){ var hy=new THREE.Vector3(fd.x,0,fd.z); if(hy.lengthSq()<.01) hy=fwd.clone().setY(0); hy.normalize(); var hz=v(0,-1,0), hx=new THREE.Vector3().crossVectors(hy,hz);
+        H.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(hx,hy,hz)); H.position.copy(p['W'+s]).addScaledVector(hy,.03); H.position.y=Math.max(p['W'+s].y-.005,.017)-.032; p['G'+s]=H.position.clone(); }
+      else { var mtx=new THREE.Matrix4().makeBasis(gx2,fd,pn); H.position.copy(gr?hc:p['W'+s].clone().addScaledVector(fd,.036)); H.quaternion.setFromRotationMatrix(mtx); }
+      var mid3=o.front? v(p.S.x,hc.y,hc.z) : v(hc.x,hc.y,0); var tw=new THREE.Vector3().subVectors(mid3,hc).dot(gx2);
+      if(Math.abs(tw)<1e-3) tw=(s==='1'?1:-1)*(o.front?1:-1)*(gx2.x+gx2.z>=0?1:-1); H.userData.thumb.position.x = tw>0? .052 : -.052; H.userData.othumb.position.x = tw>0? .05 : -.05; H.userData.othumb.rotation.z = tw>0? -.5 : .5;
       B['hp'+s].position.copy(p['H'+s]); place(B['th'+s],p['H'+s],p['K'+s]); B['kn'+s].position.copy(p['K'+s]); place(B['sh'+s],p['K'+s],p['A'+s]);
       var fdir=new THREE.Vector3().subVectors(p['T'+s],p['A'+s]); var fc=p['A'+s].clone().addScaledVector(fdir,.45); B['ft'+s].position.copy(fc); fc.y-=0;
       var fz=fdir.clone().normalize(); B['ft'+s].quaternion.setFromUnitVectors(v(0,0,1),fz);
@@ -568,6 +596,7 @@ var V3 = (function(){
       var floor=new T.Mesh(new T.CircleGeometry(4.5,48),new T.MeshStandardMaterial({color:0x2b2f36,roughness:.95})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; sc.add(floor);
       mats(color);
       st.body=buildBody(hiSet(opts.muscle)); sc.add(st.body.g);
+      st.grip=gripSides(exDef,mode);
       st.eq=buildEquip(exDef,st.o.front); sc.add(st.eq.g);
       sc.add(buildFixed(exDef,st.o));
       frame(); st.raf=requestAnimationFrame(loop);
