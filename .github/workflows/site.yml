@@ -1,0 +1,26 @@
+name: Build site
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'tools/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: { group: site, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build index.html from src/
+        run: python3 tools/build_site.py
+      - name: Commit built files
+        run: |
+          git config user.name "site-bot"; git config user.email "site-bot@users.noreply.github.com"
+          git add index.html sw.js version.json manifest.json
+          git diff --cached --quiet && echo "no changes" || (git commit -m "Build site from src" && git push)
+      - name: Publish (GitHub Pages)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST repos/${{ github.repository }}/pages/builds || true
