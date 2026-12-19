@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0d1014"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>جيم مصطفى</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0d1014"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mostafa Health</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0d1014;--card:#151a21;--card2:#10141a;--line:#232b36;--tx:#eef2f6;--mut:#8995a3;--acc:#19c6a6;--org:#ff6b2c;--red:#ff5d73;--blu:#3d8bff;--pur:#a66bff;--yel:#ffb020}
@@ -78,7 +78,7 @@ ol.st{padding-right:20px;font-size:14px;line-height:1.7}
 .wi{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.wi:last-of-type{border:0}.wi.done{opacity:.55}
 .wchk{flex:0 0 34px;height:34px;border-radius:10px;border:1px solid #4a3a1d;background:#241c10;color:#ffb020;font-weight:900}.wi.done .wchk{background:#ffb020;color:#1d1402}
 </style></head><body>
-<div class="top"><h1 id="ttl">جيم مصطفى<small id="sub"></small></h1><button class="ib" onclick="refresh()">↻</button><button class="ib" onclick="openSettings()">⚙️</button></div>
+<div class="top"><h1 id="ttl">Mostafa Health<small id="sub"></small></h1><button class="ib" onclick="refresh()">↻</button><button class="ib" onclick="openSettings()">⚙️</button></div>
 <div class="wrap" id="main"></div>
 <div class="nav" id="nav"></div>
 <div id="ov"></div>
@@ -698,7 +698,7 @@ function r0(x){return Math.round(x)} function r1(x){return Math.round(x*10)/10}
 function money(x){return Math.round(x).toLocaleString('en-US')}
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},2400)}
 function loading(on){ $('#ov').innerHTML = on? '<div class="load">⏳ لحظة…</div>':''; }
-var API_URL='https://script.google.com/macros/s/AKfycbzjWfw9wUj0lkUYTjaa3T2wmD79HbUObuZsZ26_wgtEA6jiM4Zrc1GA4PWrw_KcitI/exec', KEY=null;
+var API_URL='https://script.google.com/macros/s/AKfycbzjWfw9wUj0lkUYTjaa3T2wmD79HbUObuZsZ26_wgtEA6jiM4Zrc1GA4PWrw_KcitI/exec', KEY=null, APP_VER='2026.12.19-1826';
 function setKey(){ var v=($('#kIn').value||'').trim(); var m=v.match(/k=([\w-]+)/); v=m?m[1]:v; if(!/^[\w-]{20,}$/.test(v)) return toast('المفتاح مش صح'); ls('gym_key',v); location.reload(); }
 function getKey(){ var m=location.hash.match(/k=([\w-]+)/); if(m){ ls('gym_key',m[1]); try{ history.replaceState(null,'',location.pathname); }catch(e){} } return ls('gym_key'); }
 function call(fn,args){
@@ -1024,7 +1024,7 @@ function openSettings(){
   [['kcal_target','سعرات اليوم'],['protein_target','بروتين اليوم (جم)'],['budget_month','ميزانية الشهر (جنيه)']].forEach(function(x){
     h+='<div class="kv"><span>'+x[1]+'</span><input class="fld" style="width:96px" type="number" value="'+esc(st[x[0]])+'" onchange="setS(\''+x[0]+'\',this.value)"></div>'; });
   h+='<div class="kv"><span>المرحلة</span><select class="alt" onchange="setPhase(+this.value)"><option value="1" '+(phase()===1?'selected':'')+'>1 — تمهيدية</option><option value="2" '+(phase()===2?'selected':'')+'>2 — أساسية</option></select></div>';
-  h+=(st.sheet_url?'<a class="btn o" style="display:block;text-align:center;margin-top:8px;text-decoration:none" target="_blank" href="'+esc(st.sheet_url)+'">📄 شيت الأسعار والداتا</a>':'')+'</div></div>';
+  h+=(st.sheet_url?'<a class="btn o" style="display:block;text-align:center;margin-top:8px;text-decoration:none" target="_blank" href="'+esc(st.sheet_url)+'">📄 شيت الأسعار والداتا</a>':'')+'<div style="text-align:center;color:var(--mut);font-size:11px;margin-top:10px">النسخة '+APP_VER+'</div></div></div>';
   $('#ov').innerHTML=h;
 }
 function closeM(){ $('#ov').innerHTML=''; }
@@ -1042,6 +1042,12 @@ function setS(k,v){ B.st[k]=v; api('setSetting',{k:k,v:v},true).then(function(){
   var c=ls('gym_boot'); if(c){ try{ B=JSON.parse(c); start(); }catch(e){ B=null; } }
   if(!B) $('#main').innerHTML='<div class="card c" style="margin-top:30px">⏳ بيحمّل…</div>';
   api('boot',{},true).then(function(b){ B=b; start(); }).catch(function(){});
-  if('serviceWorker' in navigator && location.protocol==='https:' && !(window.google&&google.script)) navigator.serviceWorker.register('sw.js').catch(function(){});
+  if('serviceWorker' in navigator && location.protocol==='https:' && !(window.google&&google.script)) navigator.serviceWorker.register('sw.js').then(function(r){ try{ r.update(); }catch(e){} }).catch(function(){});
+  // auto-update: if a newer build is published, drop caches and reload once
+  if(location.protocol==='https:' && !(window.google&&google.script)) fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(j){
+    if(j && j.v && j.v!==APP_VER){ var k='gym_upd_'+j.v; try{ if(sessionStorage.getItem(k)) return; sessionStorage.setItem(k,'1'); }catch(e){}
+      var p=[]; if(window.caches) p.push(caches.keys().then(function(ks){ return Promise.all(ks.map(function(x){ return caches.delete(x); })); }));
+      if(navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.map(function(x){ return x.unregister(); })); }));
+      Promise.all(p).then(function(){ location.reload(); }, function(){ location.reload(); }); } }).catch(function(){});
 })();
 </script></body></html>
