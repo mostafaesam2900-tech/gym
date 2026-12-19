@@ -639,6 +639,7 @@ function money(x){return Math.round(x).toLocaleString('en-US')}
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},2400)}
 function loading(on){ $('#ov').innerHTML = on? '<div class="load">⏳ لحظة…</div>':''; }
 var API_URL='https://script.google.com/macros/s/AKfycbzjWfw9wUj0lkUYTjaa3T2wmD79HbUObuZsZ26_wgtEA6jiM4Zrc1GA4PWrw_KcitI/exec', KEY=null;
+function setKey(){ var v=($('#kIn').value||'').trim(); var m=v.match(/k=([\w-]+)/); v=m?m[1]:v; if(!/^[\w-]{20,}$/.test(v)) return toast('المفتاح مش صح'); ls('gym_key',v); location.reload(); }
 function getKey(){ var m=location.hash.match(/k=([\w-]+)/); if(m){ ls('gym_key',m[1]); try{ history.replaceState(null,'',location.pathname); }catch(e){} } return ls('gym_key'); }
 function call(fn,args){
   if(window.google&&google.script&&google.script.run) return new Promise(function(res,rej){ google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(fn,JSON.stringify(args||{})); });
@@ -977,7 +978,7 @@ function setS(k,v){ B.st[k]=v; api('setSetting',{k:k,v:v},true).then(function(){
   if(B){ start(); return; }
   window.addEventListener('hashchange',function(){ if(/k=/.test(location.hash)) location.reload(); });
   KEY=getKey();
-  if(!KEY){ $('#main').innerHTML='<div class="card c" style="margin-top:30px"><h2 style="justify-content:center">🔒 افتح التطبيق من اللينك الخاص بيك</h2></div>'; return; }
+  if(!KEY){ $('#main').innerHTML='<div class="card c" style="margin-top:30px"><h2 style="justify-content:center">🔒 المفتاح</h2><input id="kIn" class="fld" style="width:100%;margin:10px 0;direction:ltr" placeholder="الصق المفتاح أو اللينك الخاص"><button class="btn" onclick="setKey()">دخول</button></div>'; return; }
   var c=ls('gym_boot'); if(c){ try{ B=JSON.parse(c); start(); }catch(e){ B=null; } }
   if(!B) $('#main').innerHTML='<div class="card c" style="margin-top:30px">⏳ بيحمّل…</div>';
   api('boot',{},true).then(function(b){ B=b; start(); }).catch(function(){});
