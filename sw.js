@@ -1,8 +1,7 @@
-const C='mh-2026.12.19-1835';
-self.addEventListener('install',e=>{ e.waitUntil(caches.open(C).then(c=>c.addAll(['./manifest.json','./icon-192.png']))); self.skipWaiting(); });
-self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k))))); self.clients.claim(); });
-self.addEventListener('fetch',e=>{ const u=new URL(e.request.url); if(e.request.method!=='GET') return;
-  if(u.origin===location.origin){ if(u.pathname.endsWith('version.json')) return;
-    e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{ const cp=r.clone(); caches.open(C).then(c=>c.put(e.request,cp)); return r; }).catch(()=>caches.match(e.request).then(r=>r||caches.match('./index.html')).then(r=>r||caches.match('./')))); return; }
-  if(u.hostname==='cdnjs.cloudflare.com'||u.hostname.indexOf('fonts.')===0){ e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{ const cp=res.clone(); caches.open(C).then(c=>c.put(e.request,cp)); return res; }))); }
-});
+const C='mh2-2026.12.22-2329', F=["./", "manifest.json", "icon-192.png", "assets/three.min.js", "assets/plex-arabic-400.woff2", "assets/plex-arabic-600.woff2", "assets/plex-arabic-700.woff2", "assets/plex-latin-400.woff2", "assets/plex-latin-600.woff2", "assets/plex-latin-700.woff2"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>/^mh2?-/.test(x)&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{ const u=new URL(e.request.url); if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.endsWith('version.json')) return;
+  if(u.pathname.includes('/assets/')){ e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))); return; }
+  const key=e.request.mode==='navigate'?'./':e.request;
+  e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{ if(r.ok){ const c=r.clone(); caches.open(C).then(x=>x.put(key,c)); } return r; }).catch(()=>caches.match(key))); });

@@ -86,19 +86,18 @@ jobs:
           import android.graphics.Color;
           import android.net.Uri;
           import android.os.Bundle;
+          import android.view.View;
           import android.webkit.*;
           public class MainActivity extends Activity {
             static final String HOME = "https://mostafaesam2900-tech.github.io/gym/";
             WebView w;
             @Override protected void onCreate(Bundle b) {
               super.onCreate(b);
-              getWindow().setStatusBarColor(Color.parseColor("#0d1014"));
-              getWindow().setNavigationBarColor(Color.parseColor("#0b0e12"));
-              w = new WebView(this);
-              w.setBackgroundColor(Color.parseColor("#0d1014"));
+              w = new WebView(this); dark(getPreferences(0).getBoolean("dark", false));
               WebSettings s = w.getSettings();
               s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
               s.setMediaPlaybackRequiresUserGesture(false); s.setCacheMode(WebSettings.LOAD_DEFAULT);
+              w.addJavascriptInterface(new Shell(), "Shell");
               w.setWebChromeClient(new WebChromeClient());
               w.setWebViewClient(new WebViewClient() {
                 @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -110,6 +109,17 @@ jobs:
               });
               setContentView(w);
               if (b != null) w.restoreState(b); else w.loadUrl(target(getIntent()));
+            }
+            void dark(boolean d) {
+              int bg = Color.parseColor(d ? "#111317" : "#f2f3f5");
+              w.setBackgroundColor(bg); getWindow().setStatusBarColor(bg);
+              getWindow().setNavigationBarColor(d ? Color.parseColor("#1c1f25") : android.os.Build.VERSION.SDK_INT >= 26 ? Color.WHITE : Color.BLACK);
+              int f = 0; if (!d) { f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR; if (android.os.Build.VERSION.SDK_INT >= 26) f |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR; }
+              getWindow().getDecorView().setSystemUiVisibility(f);
+            }
+            class Shell {
+              @JavascriptInterface public void dark(final boolean d) { runOnUiThread(new Runnable() { public void run() { getPreferences(0).edit().putBoolean("dark", d).apply(); MainActivity.this.dark(d); } }); }
+              @JavascriptInterface public void awake(final boolean on) { runOnUiThread(new Runnable() { public void run() { w.setKeepScreenOn(on); } }); }
             }
             String target(Intent i) { Uri d = i == null ? null : i.getData(); return d != null ? d.toString() : HOME; }
             @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getData() != null) w.loadUrl(i.getData().toString()); }
