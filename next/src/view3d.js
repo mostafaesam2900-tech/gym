@@ -1,0 +1,338 @@
+// ===== 3D exercise viewer v2 — anatomical mannequin + Mostafa's real equipment =====
+var V3 = (function(){
+  var THREE_URL='assets/three.min.js';
+  var S=110, st=null, loading=null, UP=null, R=null;
+  var HANG=['pullup','chinup','negpull','assistpull','scappull','hlr'], DIP=['dipchest','dipup','negdip'], VKR=['vkr'];
+  var PRONE=['dblegcurl','neckext'];
+  var LAT={ dbbench:{ze:[.32,.32],zw:[.24,.22]}, incpress:{ze:[.32,.32],zw:[.24,.2]}, ohp:{ze:[.34,.34],zw:[.27,.24]},
+    flyes:{ze:[.52,.24],zw:[.66,.12]}, revfly:{ze:[.22,.55],zw:[.2,.78]}, skull:{ze:[.17,.17],zw:[.15,.15]}, pushup:{ze:[.3,.33],zw:[.27,.27]},
+    ohext:{ze:[.17,.17],zw:[.06,.06]}, goblet:{ze:[.17,.2],zw:[.08,.08]}, bbcurl:{ze:[.22,.22],zw:[.22,.22]}, bbrow:{ze:[.24,.27],zw:[.24,.24]},
+    wristcurl:{ze:[.18,.18],zw:[.15,.15]}, scappull:{ze:[.38,.38],zw:[.44,.44]}, crunch:{ze:[.2,.2],zw:[.07,.07]}, conc:{ze:[.1,.12],zw:[.02,.13],zh:.23}, neckflex:{ze:[.2,.2],zw:[.08,.08]}, neckext:{ze:[.2,.2],zw:[.08,.08]},
+    necklatp:{ze:[.2,.2],zw:[.17,.17],ze2:[.15,.15],zw2:[.12,.12]}, sliderlc:{ze:[.27,.27],zw:[.32,.32]}, bridge:{ze:[.27,.27],zw:[.32,.32]}, abduction:{ze:[.26,.26],zw:[.25,.25],ze2:[.16,.16],zw2:[.12,.12]}, sideplank:{flip:1,ze:[.21,.21],zw:[.2,.2]},
+    hammer:{ze:[.25,.25],zw:[.31,.31]}, inccurl:{ze:[.25,.25],zw:[.33,.28]}, stepup:{ze:[.25,.25],zw:[.31,.31]}, revlunge:{ze:[.25,.25],zw:[.31,.31]},
+    bulgarian:{ze:[.25,.25],zw:[.31,.31]}, slrdl:{ze:[.25,.24],zw:[.31,.27]}, calfsl:{ze:[.25,.25],zw:[.31,.31]}, csrow:{ze:[.25,.31],zw:[.3,.3]},
+    dbkick:{ze:[.24,.24],zw:[.3,.31]}, onearmrow:{ze:[.24,.27],zw:[.27,.3]} };
+  var FRONTZ={ pullapart:{ze:[.24,.03],zw:[.46,.05]}, dislocate:{ze:[.1,0],zw:[.2,0],arcE:.18,arcW:.42} };
+  var GRIPY=['goblet','ohext']; var NEUTRAL=['hammer','stepup','revlunge','bulgarian','slrdl','calfsl','csrow','dbkick','onearmrow','shrug','lunge']; var SIDE=['abduction','sideplank','necklatp'];
+  function loadThree(){ if(window.THREE) return Promise.resolve(); if(loading) return loading;
+    loading=new Promise(function(res,rej){ var s=document.createElement('script'); s.src=THREE_URL; s.onload=res; s.onerror=function(){loading=null;rej();}; document.head.appendChild(s); }); return loading; }
+
+  function lerpP(a,b,t){
+    if(typeof a==='number' && typeof b==='number') return a+(b-a)*t;
+    if(Array.isArray(a)&&Array.isArray(b)) return a.map(function(x,i){return lerpP(x,b[i],t);});
+    if(a&&b&&typeof a==='object'&&typeof b==='object'){ var o={},k; for(k in a) o[k]=(k in b)?lerpP(a[k],b[k],t):a[k]; for(k in b) if(!(k in a)) o[k]=b[k]; return o; }
+    return t<0.5? a : b;
+  }
+  var DEF_F={t:180,hd:0,uar:10,far:5,ual:-10,fal:-5,thr:4,shr:0,thl:-4,shl:0,sel:0}, DEF_S={t:180,hd:0,ua1:0,fa1:0,ua2:0,fa2:0,th1:0,sh1:0,th2:0,sh2:0,ft1:90,ft2:90};
+  function joints(ex,t){ var pa=Object.assign({},ex.view==='front'?DEF_F:DEF_S,ex.a), pb=ex.b?Object.assign({},ex.a,ex.b):ex.a;
+    if(ex.b && ex.view!=='front'){ var miss=['ikA1','ikA2','ikW1','ikW2'].filter(function(k){return ex.b[k]&&!ex.a[k];});
+      if(miss.length){ var j0=sideJoints(pa), M={ikA1:'A1',ikA2:'A2',ikW1:'W1',ikW2:'W2'}; miss.forEach(function(k){ var q=j0[M[k]]; pa[k]={x:q[0],y:q[1],hint:ex.b[k].hint}; }); } } var p=ex.b? lerpP(pa,pb,t): pa; return ex.view==='front'? frontJoints(p): sideJoints(p); }
+  function V(p,z){ var o=st&&st.o; if(o&&o.side) return new THREE.Vector3((p[0]-st.cx)/S,(GROUND+2-p[1])/S+(z||0)*(o.lat&&o.lat.flip?-1:1)+o.lift,0); return new THREE.Vector3((p[0]-st.cx)/S,(GROUND+2-p[1])/S+((o&&o.lift)||0),z||0); }
+
+  // ---------- materials ----------
+  var M={};
+  function mats(col){ var T=THREE, C=new T.Color(col).convertSRGBToLinear(), sm=function(c,r,m){ return new T.MeshStandardMaterial({color:c,roughness:r==null?.6:r,metalness:m||0}); };
+    var K=function(h){ return new T.Color(h).convertSRGBToLinear(); }; M.body=sm(K(0xc3c9d2),.7); M.bodyD=sm(K(0xb3bac5),.7); M.hi=sm(C,.5); M.hi.emissive=C.clone().multiplyScalar(.25); M.hi2=sm(C.clone().lerp(K(0xc3c9d2),.55),.6); M.hi2.emissive=C.clone().multiplyScalar(.08);
+    M.skin=sm(K(0xd8dce2),.7); M.skinD=sm(K(0xc3c9d2),.7); M.hair=sm(K(0x5b6371),.8); M.shoe=sm(K(0x4a515d),.7); M.short=sm(K(0x6a7280),.8);
+    M.chrome=sm(K(0x9aa2ae),.35,.4); M.plate=sm(K(0x23272e),.6,.1); M.pad=sm(K(0x2d323a),.7); M.galv=sm(K(0x8a929e),.5,.3);
+    M.frame=sm(K(0x2d323a),.6,.2); M.foam=sm(K(0x59616d),.9); M.wall=sm(K(0xe3e6eb),1); M.wood=sm(0xc9a26b,.7); M.yel=sm(0xffd54a,.5); M.towel=sm(0x3d8bff,.9); M.chair=sm(0x5a3a22,.7);
+  }
+  // ---------- primitives ----------
+  function cyl(rA,rB,mat,seg){ var g=new THREE.CylinderGeometry(rB,rA,1,seg||20); var m=new THREE.Mesh(g,mat); m.castShadow=true; m.receiveShadow=true; return m; } // rA at start, rB at end
+  function lathe(pts,mat){ var g=new THREE.LatheGeometry(pts.map(function(q){ return new THREE.Vector2(q[0],q[1]); }),28); var m=new THREE.Mesh(g,mat); m.castShadow=true; m.receiveShadow=true; return m; }
+  function placeT(m,a,b,lat,sl,sd){ var y=new THREE.Vector3().subVectors(b,a), len=y.length()||1e-4; y.normalize(); var x=lat.clone().addScaledVector(y,-lat.dot(y)); if(x.lengthSq()<1e-6) x=new THREE.Vector3(1,0,0); x.normalize(); var z=new THREE.Vector3().crossVectors(x,y); m.position.copy(a).addScaledVector(y,len*.5); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z)); m.scale.set(sl,len,sd); }
+  // two halves: +z = front, -z = back
+  function halves(mk,mF,mB){ var g=new THREE.Group(); [[-Math.PI/2,mF],[Math.PI/2,mB]].forEach(function(q){ var m=new THREE.Mesh(mk(q[0],Math.PI),q[1]); m.castShadow=true; m.receiveShadow=true; g.add(m); }); return g; }
+  function lathe2(pts,mF,mB){ var P=pts.map(function(q){ return new THREE.Vector2(q[0],q[1]); }); return halves(function(a,l){ return new THREE.LatheGeometry(P,16,a,l); },mF,mB); }
+  function cyl2(rA,rB,mF,mB){ return halves(function(a,l){ return new THREE.CylinderGeometry(rB,rA,1,12,1,false,a,l); },mF,mB); }
+  function placeF(m,a,b,f,sl,sd){ var y=new THREE.Vector3().subVectors(b,a).normalize(); placeT(m,a,b,new THREE.Vector3().crossVectors(y,f),sl,sd); }
+  function bend(a,b,c,key,fb){ var y=new THREE.Vector3().subVectors(b,a).normalize(), d=new THREE.Vector3().subVectors(c,b).normalize(); d.addScaledVector(y,-d.dot(y)); st.bd=st.bd||{}; if(d.length()>.2){ d.normalize(); st.bd[key]=d.clone(); return d; } if(st.bd[key]){ d=st.bd[key].clone(); d.addScaledVector(y,-d.dot(y)); if(d.length()>.3) return d.normalize(); } d=fb.clone(); d.addScaledVector(y,-d.dot(y)); if(d.length()<.1) d.set(y.y,-y.x,.01); return d.normalize(); }
+  function ball(r,mat){ var m=new THREE.Mesh(new THREE.SphereGeometry(r,22,16),mat); m.castShadow=true; return m; }
+  function box(w,h,d,mat){ var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.castShadow=true; m.receiveShadow=true; return m; }
+  function place(m,a,b,sx,sz){ var d=new THREE.Vector3().subVectors(b,a), len=d.length()||1e-4; m.position.copy(a).addScaledVector(d,.5); m.scale.set(sx||1,len,sz||1); m.quaternion.setFromUnitVectors(UP,d.normalize()); }
+  function tube(a,b,r,mat,g){ var m=cyl(r,r,mat,14); place(m,a,b); g.add(m); return m; }
+  function v(x,y,z){ return new THREE.Vector3(x,y,z); }
+
+  // ---------- muscle highlight ----------
+  function hiSet(txt){ var h={}; String(txt||'').split('+').forEach(function(p,i){ var L=i?1:2, on=function(k){ if(!(h[k]>=L)) h[k]=L; };
+      if(/صدر/.test(p)) on('chestF'); if(/ظهر|عريض|أعلى الضهر/.test(p)) on('chestB'); if(/كتف/.test(p)) on('delt'); if(/ترابيس|أعلى الضهر/.test(p)) on('trap');
+      if(/باي|براكيالس/.test(p)) on('uaF'); if(/تراي/.test(p)) on('uaB'); if(/ساعد|قبضة/.test(p)) on('fa');
+      if(/فخذ/.test(p)) on('thF'); if(/خلفية/.test(p)&&!/رقبة/.test(p)) on('thB'); if(/مؤخرة/.test(p)) on('glute'); if(/سمانة/.test(p)) on('sh');
+      if(/بطن/.test(p)) on('absF'); if(/أسفل الضهر/.test(p)) on('absB'); if(/رقبة/.test(p)) on('neck'); });
+    return h; }
+
+  // ---------- hand: wrist at origin, local +y = along forearm (distal), +x = toward thumb, +z = palm-facing ----------
+  function seg(g,a,b,r,mat){ var c=cyl(r,r*.93,mat||M.skin,12); c.receiveShadow=false; place(c,a,b); g.add(c); var s=ball(r*.93,mat||M.skin); s.position.copy(b); g.add(s); return c; }
+  function handG(gripR){ // gripR: handle radius when holding, null = open hand
+    var g=new THREE.Group(), V3_=function(x,y,z){ return new THREE.Vector3(x,y,z); };
+    var wr=ball(.031,M.skin); g.add(wr);
+    var palm=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),M.skin); palm.scale.set(.044,.05,.018); palm.position.set(0,.045,0); palm.castShadow=true; g.add(palm);
+    var thenar=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),M.skin); thenar.scale.set(.02,.03,.016); thenar.position.set(.024,.028,.006); g.add(thenar);
+    var hypo=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),M.skin); hypo.scale.set(.017,.03,.014); hypo.position.set(-.028,.035,.004); g.add(hypo);
+    // fingers: [x, knuckle y, lengths, radius]  (index on +x = thumb side)
+    var F=[[.03,.088,[.042,.025,.02],.0094],[.01,.091,[.046,.028,.021],.0098],[-.01,.088,[.043,.027,.02],.0092],[-.029,.08,[.034,.021,.018],.0082]];
+    var C=null;
+    if(gripR){ var rf=.0095, rc=gripR+rf; C=V3_(0,.08,.018+gripR); }
+    F.forEach(function(f){
+      var x=f[0], P=V3_(x,f[1],0), kn=ball(f[3]*1.08,M.skin); kn.position.copy(P); g.add(kn);
+      if(!gripR){ var a=0; [6,10,8].forEach(function(d,k){ a+=d*Math.PI/180; var Q=P.clone().add(V3_(0,Math.cos(a),Math.sin(a)).multiplyScalar(f[2][k])); seg(g,P,Q,f[3]*(1-k*.06)); P=Q; }); return; }
+      // wrap around circle centred at C (in y-z plane), radius rc, going over the distal side toward the palm-facing side
+      var cy=C.y, cz=C.z, ang=Math.atan2(P.z-cz,P.y-cy); // angle measured from +y toward +z
+      f[2].forEach(function(L,k){ var best=ang, bd=1e9; for(var t=ang+.02; t<ang+3.2; t+=.01){ var Q=V3_(x,cy+rc*Math.cos(t),cz+rc*Math.sin(t)); var d=Math.abs(Q.distanceTo(P)-L); if(d<bd){ bd=d; best=t; } if(Q.distanceTo(P)>L) break; }
+        ang=best; var Q=V3_(x,cy+rc*Math.cos(ang),cz+rc*Math.sin(ang)); seg(g,P,Q,f[3]*(1-k*.06)); P=Q; });
+    });
+    // thumb (2 segments + metacarpal) from the thenar side
+    var B=V3_(.032,.018,.01), M1, T1, T2;
+    if(gripR){ M1=V3_(.05,.05,.022); T1=V3_(.04,C.y+.012,C.z+gripR*.4+.016); T2=V3_(.014,C.y+.006,C.z+gripR+.014); }
+    else { M1=V3_(.052,.042,.01); T1=V3_(.066,.068,.012); T2=V3_(.075,.092,.014); }
+    seg(g,B,M1,.013); seg(g,M1,T1,.0115); seg(g,T1,T2,.0105);
+    g.userData={C:C||V3_(0,.05,0), grip:!!gripR}; return g; }
+  function gripRadius(ex,mode){ if(mode) return .03; var r=.02; (ex.eq||[]).forEach(function(q){ if(q.type==='bar'||q.type==='stick') r=.015; else if(q.type==='spring') r=.024; else if(q.type==='band') r=.012; }); (ex.fixed||[]).forEach(function(q){ if(q.type==='pullbar') r=.016; }); return r; }
+  function gripSides(ex,mode){ var s={W1:0,W2:0}; if(mode) return {W1:1,W2:1};
+    (ex.fixed||[]).forEach(function(q){ if(q.type==='pullbar'||q.type==='dip') s.W1=s.W2=1; });
+    (ex.eq||[]).forEach(function(q){ var t=q.type, at=q.at;
+      if(t==='bar'||t==='dbv'||t==='spring'||t==='stick'){ s.W1=s.W2=1; }
+      else if(t==='db'){ (Array.isArray(at)?at:[at||'W1']).forEach(function(k){ if(k in s) s[k]=1; }); }
+      else if(t==='band'){ [q.from,q.to].forEach(function(k){ if(typeof k==='string'&&k in s) s[k]=1; }); } });
+    return s; }
+  // ---------- body ----------
+  function buildBody(hi){
+    var B={}, g=new THREE.Group(), add=function(m){ g.add(m); return m; };
+    var mm=function(k,b){ return hi[k]===2? M.hi : hi[k]===1? M.hi2 : (b||M.body); };
+    B.chest=add(lathe2([[0,-.5],[.108,-.5],[.118,-.3],[.136,-.05],[.15,.18],[.148,.32],[.132,.43],[.095,.49],[0,.5]],mm('chestF'),mm('chestB'))); B.abs=add(lathe2([[0,-.5],[.1,-.48],[.112,-.25],[.114,.2],[.11,.45],[.0,.5]],mm('absF',M.short),mm('absB',M.short))); B.pelvis=add(ball(.135,mm('glute',M.short)));
+    B.neck=add(cyl(hi.neck?.066:.05,hi.neck?.062:.045,mm('neck',M.skin))); B.trap=add(cyl(.07,.07,mm('trap')));
+    B.head=add(ball(.105,M.skin)); B.hair=add(new THREE.Mesh(new THREE.SphereGeometry(.108,22,16,0,Math.PI*2,0,Math.PI*.55),M.hair)); B.nose=add(ball(.022,M.skin));
+    B.eyeL=add(ball(.012,M.hair)); B.eyeR=add(ball(.012,M.hair));
+    ['1','2'].forEach(function(s){
+      B['delt'+s]=add(ball(.075,mm('delt'))); B['ua'+s]=add(cyl2(.058,.044,mm('uaF'),mm('uaB'))); B['el'+s]=add(ball(.044,M.bodyD));
+      B['fa'+s]=add(cyl(.045,.032,mm('fa',M.skin))); B['hand'+s]=add(handG(st.grip&&st.grip['W'+s]? st.gripR : null));
+      B['hp'+s]=add(ball(.085,mm('glute',M.short))); B['th'+s]=add(cyl2(.088,.062,mm('thF'),mm('thB'))); B['kn'+s]=add(ball(.06,M.bodyD));
+      B['sh'+s]=add(cyl(.062,.04,mm('sh',M.skin))); B['ft'+s]=add(box(.11,.075,.25,M.shoe)); B['lat'+s]=add(cyl(.07,.03,M.body)); B['lat'+s].visible=false;
+    });
+    B.g=g; return B;
+  }
+  function poseBody(B,j,o){
+    var p={}, zs=.21, zh=(o.lat&&o.lat.zh)||.1;
+    if(o.front){
+      p.S=V(j.S); p.H=V(j.H); p.N=V(j.N); p.HD=V(j.HD);
+      p.S1=V(j.Sr); p.S2=V(j.Sl); p.H1=V(j.Hr); p.H2=V(j.Hl);
+      var FZ=FRONTZ[o.pose], fe=0, fw=0; if(FZ){ fe=FZ.ze[0]+(FZ.ze[1]-FZ.ze[0])*st.t; fw=FZ.zw[0]+(FZ.zw[1]-FZ.zw[0])*st.t; var sn=Math.sin(Math.PI*st.t); fe+=(FZ.arcE||0)*sn; fw+=(FZ.arcW||0)*sn; }
+      p.E1=V(j.E1,fe); p.W1=V(j.W1,fw); p.E2=V(j.E2,fe); p.W2=V(j.W2,fw); p.K1=V(j.K1); p.A1=V(j.A1); p.K2=V(j.K2); p.A2=V(j.A2);
+      if(FZ){ ['1','2'].forEach(function(k){ var Sh=p['S'+k], e=p['E'+k], w=p['W'+k], Lu=L.ua/S, Lf=L.fa/S; var du=e.clone().sub(Sh).normalize(); p['E'+k]=Sh.clone().addScaledVector(du,Lu); var df=w.clone().sub(e).normalize(); p['W'+k]=p['E'+k].clone().addScaledVector(df,Lf); }); }
+      p.T1=p.A1.clone().add(v(0,0,.16)); p.T2=p.A2.clone().add(v(0,0,.16));
+    } else {
+      p.S=V(j.S); p.H=V(j.H); p.N=V(j.N); p.HD=V(j.HD);
+      p.S1=V(j.S,zs); p.S2=V(j.S,-zs); p.H1=V(j.H,zh); p.H2=V(j.H,-zh);
+      var zw=o.zw, ze=o.ze, tt=st.t, lp=function(a){ return a[0]+(a[1]-a[0])*tt; }; if(o.lat){ ze=lp(o.lat.ze); zw=lp(o.lat.zw); }
+      var ZE={'1':ze,'2':(o.lat&&o.lat.ze2)?lp(o.lat.ze2):ze}, ZW={'1':zw,'2':(o.lat&&o.lat.zw2)?lp(o.lat.zw2):zw};
+      p.E1=V(j.E1,ZE['1']); p.W1=V(j.W1,ZW['1']); p.E2=V(j.E2,-ZE['2']); p.W2=V(j.W2,-ZW['2']);
+      var Lu=L.ua/S, Lf=L.fa/S;
+      [['1',1],['2',-1]].forEach(function(q){ var k=q[0], sg=q[1], Sh=p['S'+k];
+        var e2=V(j['E'+k]), w2=V(j['W'+k]);
+        var ze=ZE[k], zw=ZW[k], latV=o.side? v(0,(o.lat&&o.lat.flip)?-1:1,0) : v(0,0,1); var du=e2.clone().addScaledVector(latV,sg*ze).sub(Sh); if(du.lengthSq()<1e-6) du.set(0,-1,0); p['E'+k]=Sh.clone().addScaledVector(du.normalize(),Lu);
+        var df=w2.clone().addScaledVector(latV,sg*zw).sub(e2.clone().addScaledVector(latV,sg*ze)); if(df.lengthSq()<1e-6) df.set(0,-1,0); p['W'+k]=p['E'+k].clone().addScaledVector(df.normalize(),Lf); });
+      p.K1=V(j.K1,zh); p.A1=V(j.A1,zh); p.T1=V(j.T1,zh); p.K2=V(j.K2,-zh); p.A2=V(j.A2,-zh); p.T2=V(j.T2,-zh);
+    }
+    var spine=new THREE.Vector3().subVectors(p.S,p.H), sl=spine.length(), sd=spine.clone().normalize();
+    var mid=p.H.clone().addScaledVector(sd,sl*.5);
+    var wide=o.front||o.side;
+    var chestA=mid.clone(), chestB=p.S.clone().addScaledVector(sd,-.02);
+    var latA=o.front? v(1,0,0) : o.side? v(0,1,0) : v(0,0,1); 
+    B.pelvis.position.copy(p.H); if(o.side) B.pelvis.scale.set(1,1.3,.8); else B.pelvis.scale.set(o.front?1.3:1,.8,o.front?1:1.3);
+    // forward vector (face direction)
+    var fwd = (o.front||o.side)? v(0,0,1) : v(sd.y,-sd.x,0); if(o.prone) fwd.negate(); fwd.normalize(); placeF(B.chest,chestA,chestB,fwd,1.22,.86); placeF(B.abs,p.H,mid,fwd,1.16,.84);
+    // lats on sides of chest (for back highlight)
+    ['1','2'].forEach(function(s,i){ var side=o.front? v(i?-.12:.12,0,0) : o.side? v(0,i?-.13:.13,0) : v(0,0,i?-.13:.13); place(B['lat'+s], p.H.clone().addScaledVector(sd,sl*.35).add(side).addScaledVector(fwd,-.04), p.S.clone().addScaledVector(sd,-.08).add(side).addScaledVector(fwd,-.05),1,1); });
+    place(B.trap,p.S1,p.S2); place(B.neck,p.S,p.N);
+    B.head.position.copy(p.HD); B.hair.position.copy(p.HD);
+    var hdUp=new THREE.Vector3().subVectors(p.HD,p.N).normalize(); B.hair.quaternion.setFromUnitVectors(UP,hdUp.clone().addScaledVector(fwd,-.5).normalize());
+    B.nose.position.copy(p.HD).addScaledVector(fwd,.105); st.fwd=fwd;
+    var lat=o.front? v(1,0,0): o.side? v(0,1,0) : v(0,0,1);
+    B.eyeL.position.copy(p.HD).addScaledVector(fwd,.09).addScaledVector(hdUp,.03).addScaledVector(lat,.04);
+    B.eyeR.position.copy(p.HD).addScaledVector(fwd,.09).addScaledVector(hdUp,.03).addScaledVector(lat,-.04);
+    ['1','2'].forEach(function(s){
+      B['delt'+s].position.copy(p['S'+s]); placeF(B['ua'+s],p['S'+s],p['E'+s],bend(p['S'+s],p['E'+s],p['W'+s],'a'+s,fwd),1,1); B['el'+s].position.copy(p['E'+s]); place(B['fa'+s],p['E'+s],p['W'+s]);
+      var fd=new THREE.Vector3().subVectors(p['W'+s],p['E'+s]).normalize();
+      var neu=o.neutral, side3=v(0,0,p['W'+s].z>=0?1:-1), sag=new THREE.Vector3().crossVectors(fd,v(0,0,1)); if(sag.lengthSq()<1e-4) sag=fwd.clone(); sag.normalize(); if(sag.dot(fwd)<0) sag.negate();
+      var ga=o.gripY? v(0,1,0) : (neu && !o.front)? sag : v(0,0,1);
+      var gx=ga.clone().addScaledVector(fd,-ga.dot(fd)); if(gx.lengthSq()<1e-4) gx=fwd.clone().cross(fd); gx.normalize();
+      var pn=new THREE.Vector3().crossVectors(gx,fd).normalize(), ref=new THREE.Vector3().subVectors(p['S'+s],p['E'+s]); ref.addScaledVector(fd,-ref.dot(fd));
+      if(neu && !o.front) ref=side3.clone().negate(); if(ref.lengthSq()<.0004) ref=fwd.clone(); if(pn.dot(ref)<0) pn.negate(); // pn = palm-facing direction
+      var gx2=new THREE.Vector3().crossVectors(fd,pn).normalize(); p['GA'+s]=gx2.clone();
+      var H=B['hand'+s], ud=H.userData, W=p['W'+s];
+      var mid3=o.front? v(p.S.x,W.y,W.z) : v(W.x,W.y,0); var tw=(neu&&!o.front)? gx2.dot(fwd)+gx2.dot(sag) : new THREE.Vector3().subVectors(mid3,W).dot(gx2);
+      if(Math.abs(tw)<1e-3) tw=(s==='1'?1:-1)*(o.front?1:-1)*(gx2.x+gx2.z>=0?1:-1);
+      var xs=tw>0?1:-1; // thumb toward the body midline / front
+      if(!ud.grip && (fd.y<-.6 || W.y<.14)){ // open hand resting flat on floor / bench
+        var hy=new THREE.Vector3(fd.x,0,fd.z); if(hy.lengthSq()<.01) hy=fwd.clone().setY(0); if(hy.lengthSq()<.01) hy=v(1,0,0); hy.normalize();
+        var hz=v(0,-1,0), hx=new THREE.Vector3().crossVectors(hy,hz).multiplyScalar(xs);
+        H.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(hx.clone().multiplyScalar(xs),hy,hz)); H.scale.set(xs,1,1);
+        H.position.copy(W); H.position.y=Math.max(W.y,.021); p['G'+s]=H.position.clone();
+      } else {
+        H.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(gx2.clone().multiplyScalar(xs),fd,pn).multiply(new THREE.Matrix4().makeScale(xs,1,1)));
+        H.scale.set(xs,1,1); H.position.copy(W);
+        p['G'+s]=W.clone().addScaledVector(fd,ud.C.y).addScaledVector(pn,ud.C.z);
+      }
+      B['hp'+s].position.copy(p['H'+s]); placeF(B['th'+s],p['H'+s],p['K'+s],bend(p['H'+s],p['K'+s],p['A'+s],'t'+s,fwd.clone().negate()).negate(),1,1); B['kn'+s].position.copy(p['K'+s]); place(B['sh'+s],p['K'+s],p['A'+s]);
+      var fdir=new THREE.Vector3().subVectors(p['T'+s],p['A'+s]); var fc=p['A'+s].clone().addScaledVector(fdir,.45); B['ft'+s].position.copy(fc); fc.y-=0;
+      var fz=fdir.clone().normalize(); B['ft'+s].quaternion.setFromUnitVectors(v(0,0,1),fz);
+    });
+    return p;
+  }
+
+  // ---------- equipment (from Mostafa's photos) ----------
+  function dumbbell(axis){ // chrome spinlock handle + black plates + collars
+    var g=new THREE.Group(); var h=cyl(.017,.017,M.chrome); h.scale.y=.36; g.add(h);
+    var grip=cyl(.02,.02,M.chrome); grip.scale.y=.12; g.add(grip);
+    [-1,1].forEach(function(sg){ [0,1].forEach(function(k){ var pl=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.03,26),M.plate); pl.position.y=sg*(.085+k*.034); pl.castShadow=true; g.add(pl); });
+      var col=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.025,14),M.chrome); col.position.y=sg*.15; g.add(col); });
+    if(axis==='z') g.rotation.x=Math.PI/2; else if(axis==='x') g.rotation.z=Math.PI/2; return g; }
+  function barbell(){ var g=new THREE.Group(), len=1.5; var h=cyl(.015,.015,M.chrome); h.scale.y=len; g.add(h);
+    [-1,1].forEach(function(sg){ var pl=new THREE.Mesh(new THREE.CylinderGeometry(.165,.165,.04,32),M.plate); pl.position.y=sg*.5; pl.castShadow=true; g.add(pl);
+      var hub=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.06,16),M.chrome); hub.position.y=sg*.5; g.add(hub); });
+    g.rotation.x=Math.PI/2; return g; }
+  function disc(r,flat){ var m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.03,28),M.plate); if(!flat) m.rotation.z=Math.PI/2; m.castShadow=true; return m; }
+  function buildEquip(ex,front){
+    var dyn=[], g=new THREE.Group();
+    (ex.eq||[]).forEach(function(q){
+      if(q.type==='db'){ (q.at||['W1']).forEach(function(w){ var d=dumbbell('y'); g.add(d); dyn.push(function(p){ if(w==='A1'||w==='A2'){ var sh=new THREE.Vector3().subVectors(p.A1,p.K1).normalize(); d.position.copy(p.A1).lerp(p.A2,.5).addScaledVector(sh,.2); d.quaternion.setFromUnitVectors(UP,sh); return; } var k=w==='W2'?'2':'1'; d.position.copy(p['G'+k]); if(p['GA'+k]) d.quaternion.setFromUnitVectors(UP,p['GA'+k]); }); }); }
+            else if(q.type==='dbv'){ var d=dumbbell('y'); g.add(d); dyn.push(function(p){ var a=p.G1,b=p.G2; if(a.distanceTo(b)<.45){ d.position.copy(a).lerp(b,.5); if(!st.o.front) d.position.z=0; } else d.position.copy(a); d.position.y-=.055; if(st.o.pose==='goblet') d.position.addScaledVector(st.fwd||v(1,0,0),.045); }); }
+      else if(q.type==='bar'){ var b=barbell(); g.add(b); var at=q.at||'W1'; dyn.push(function(p,j){ var o0=q.off||[0,0], o1=q.offb||o0, o=[o0[0]+(o1[0]-o0[0])*st.t, o0[1]+(o1[1]-o0[1])*st.t]; var base=at==='W1'? p.G1.clone() : V(j[at]); if(at==='W1'){ b.position.set(base.x, base.y, 0); return; } if(at==='H'){ b.position.set(base.x, base.y+.17, 0); return; } b.position.set(base.x+o[0]/S, base.y-o[1]/S, 0); }); }
+      else if(q.type==='plate'){ var d2=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.026,28),M.plate); d2.castShadow=true; g.add(d2); dyn.push(function(p,j){ if(q.at==='HD'){ var f=(st.fwd||v(0,1,0)).clone(); if(q.side==='back') f.negate(); if(q.side==='up') f=v(0,1,0); d2.position.copy(p.HD).addScaledVector(f,.12); d2.quaternion.setFromUnitVectors(UP,f); } else { var f2=(st.fwd||UP).clone(), vv=(q.at==='W1'&&p.G1&&p.G2)? p.G1.clone().lerp(p.G2,.5) : (p[q.at]||V(j[q.at])); d2.position.copy(vv).addScaledVector(f2,-.03); d2.quaternion.setFromUnitVectors(UP,f2); } }); }
+      else if(q.type==='spring'){ var gs=new THREE.Group(); g.add(gs); var hs=[box(.05,.14,.05,M.frame),box(.05,.14,.05,M.frame)]; hs.forEach(function(x){gs.add(x);}); var sp=[0,1,2].map(function(){ var c=cyl(.014,.014,M.chrome,8); gs.add(c); return c; });
+        dyn.push(function(p){ hs[0].position.copy(p.G1); hs[1].position.copy(p.G2); sp.forEach(function(c,i){ var o=v(0,(i-1)*.035,0); place(c,p.G1.clone().add(o),p.G2.clone().add(o)); }); }); }
+      else if(q.type==='stick'){ var c=cyl(.016,.016,M.wood); g.add(c); dyn.push(function(p){ var a=p.G1.clone(), b2=p.G2.clone(), d3=new THREE.Vector3().subVectors(b2,a).normalize().multiplyScalar(.25); a.sub(d3); b2.add(d3); place(c,a,b2); }); }
+      else if(q.type==='band'||q.type==='bandJ'){ var fr=q.from||'W1', two=(fr==='W1'||fr==='W2'); var cs2=[cyl(.01,.01,M.yel)]; if(two) cs2.push(cyl(.01,.01,M.yel)); cs2.forEach(function(c){ g.add(c); });
+        dyn.push(function(p,j){ var b3= q.type==='bandJ'? V(j[q.to]) : V(q.to); if(two){ place(cs2[0],p.G1,b3); place(cs2[1],p.G2,b3); } else { var a=fr==='A1'? p.A1.clone() : V(j[fr]); if(fr==='A1'){ a.addScaledVector(new THREE.Vector3().subVectors(b3,a).normalize(),.055); } if(fr==='HD') a=p.HD.clone(); place(cs2[0],a,b3); } }); }
+    });
+    return {g:g,dyn:dyn};
+  }
+  // adjustable bench from photo: short seat pad + long back pad, silver square-tube frame, T feet, ladder bracket
+  function benchFlat(x1,x2,top,g){
+    var w=(x2-x1), seatL=Math.min(.38,w*.32), gap=.03, backL=w-seatL-gap, padT=.075, padW=.29;
+    var seat=box(seatL,padT,padW,M.pad); seat.position.set(x2-seatL/2,top-padT/2,0); g.add(seat);
+    var back=box(backL,padT,padW,M.pad); back.position.set(x1+backL/2,top-padT/2,0); g.add(back);
+    var rail=box(w-.06,.05,.05,M.galv); rail.position.set((x1+x2)/2,top-padT-.03,0); g.add(rail);
+    [x1+.1,x2-.1].forEach(function(lx){ var post=box(.05,top-padT-.03,.05,M.galv); post.position.set(lx,(top-padT-.03)/2,0); g.add(post); var foot=box(.06,.05,.46,M.galv); foot.position.set(lx,.025,0); g.add(foot); });
+    var br=box(.18,.025,.06,M.frame); br.position.set(x2-seatL-.12,top-padT-.07,0); br.rotation.z=-.35; g.add(br);
+  }
+  function benchIncline(seatA,seatB,backA,backB,g){ // seat & back as given segments (3D points)
+    [[seatA,seatB],[backA,backB]].forEach(function(s){ var d=new THREE.Vector3().subVectors(s[1],s[0]), len=d.length(); var m=box(.29,len,.075,M.pad); m.position.copy(s[0]).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(UP,d.clone().normalize()); g.add(m); });
+    var lowY=Math.min(seatA.y,seatB.y)-.05; var minX=Math.min(seatA.x,seatB.x,backA.x,backB.x), maxX=Math.max(seatA.x,seatB.x,backA.x,backB.x);
+    var rail=box(maxX-minX,.05,.05,M.galv); rail.position.set((minX+maxX)/2,lowY,0); g.add(rail);
+    [minX+.08,maxX-.08].forEach(function(lx){ var post=box(.05,lowY,.05,M.galv); post.position.set(lx,lowY/2,0); g.add(post); var foot=box(.06,.05,.46,M.galv); foot.position.set(lx,.025,0); g.add(foot); });
+    var top=backB.y>backA.y?backB:backA, low=backB.y>backA.y?backA:backB; var mid=low.clone().lerp(top,.55); var strut=cyl(.022,.022,M.galv); place(strut,v(mid.x+ (top.x>low.x?-.0:0),lowY,0),mid); g.add(strut);
+  }
+  // wall-mounted pull-up / dip / knee-raise station from photo
+  // dir: +1 → wall is on +x side (user faces wall); -1 → wall on −x side (user's back to wall)
+  function station(g, wallX, dir, ytop, ybot){
+    var X=function(d){ return wallX - dir*d; }, half=.33;
+    var wall=box(.06,2.6,2.4,M.wall.clone()); wall.position.set(wallX+dir*.03,1.3,0); wall.receiveShadow=true; g.add(wall); st.walls.push({m:wall,x:wallX,open:-dir});
+    // frame verticals + top & bottom bars
+    [-half,half].forEach(function(z){ var vt=box(.045,ytop-ybot+.06,.045,M.frame); vt.position.set(X(.03),(ytop+ybot)/2,z); g.add(vt); });
+    tube(v(X(.05),ytop,-half-.02),v(X(.05),ytop,half+.02),.02,M.frame,g); tube(v(X(.05),ybot,-half),v(X(.05),ybot,half),.02,M.frame,g);
+    // wall hooks
+    [-.17,.17].forEach(function(z){ var hk=box(.07,.12,.03,M.frame); hk.position.set(X(.04),ytop+.05,z); g.add(hk); });
+    // pull-up: angled forward grips with foam (wide, semi-neutral)
+    [-1,1].forEach(function(sg){ var base=v(X(.05),ytop,sg*half), tip=v(X(.62),ytop+.02,sg*.46); tube(base,tip,.02,M.frame,g);
+      var f0=base.clone().lerp(tip,.45); var foam=cyl(.033,.033,M.foam); place(foam,f0,tip); g.add(foam); });
+    // short neutral foam handles hanging from top bar
+    [-.12,.12].forEach(function(z){ var a=v(X(.06),ytop,z), b=v(X(.06),ytop-.2,z); var fh=cyl(.03,.03,M.foam); place(fh,a,b); g.add(fh); });
+    // back pad on wall
+    var bp=box(.07,.24,.3,M.pad); bp.position.set(X(.07),ybot+.17,0); g.add(bp);
+    // dip arms + elbow pads + vertical grips
+    [-1,1].forEach(function(sg){ var z=sg*.3; var a=v(X(.04),ybot,z), b=v(X(.58),ybot,z); tube(a,b,.022,M.frame,g);
+      var foam=cyl(.034,.034,M.foam); place(foam,v(X(.36),ybot,z),b); g.add(foam);
+      var brace=cyl(.018,.018,M.frame); place(brace,v(X(.04),ybot-.25,z),v(X(.3),ybot,z)); g.add(brace);
+      var pad=box(.26,.06,.12,M.pad); pad.position.set(X(.18),ybot+.05,z); g.add(pad);
+      var vg=cyl(.032,.032,M.foam); place(vg,v(X(.33),ybot+.02,sg*.38),v(X(.33),ybot+.26,sg*.38)); g.add(vg);
+      tube(v(X(.33),ybot,z),v(X(.33),ybot+.02,sg*.38),.016,M.frame,g); });
+  }
+  function buildFixed(ex,o){
+    var g=new THREE.Group(), j0=joints(ex,0), j1=ex.b?joints(ex,1):j0;
+    if(o.mode==='hang'){ var w=st.p0.G1; station(g, w.x+.62, 1, w.y, w.y-.855); }
+    else if(o.mode==='dip'){ var w2=st.p0.G1; station(g, w2.x-.4, -1, w2.y+.86, w2.y); }
+    else if(o.mode==='vkr'){ var e=V(j0.E1), h=V(j0.H); station(g, h.x-.16, -1, e.y+.76, e.y-.09); }
+    var pads=[];
+    (ex.fixed||[]).forEach(function(q){
+      if(o.mode && (q.type==='pullbar'||q.type==='dip'||q.type==='pad'||q.type==='wall')) return;
+      if(q.type==='bench'){ var bg=new THREE.Group(); benchFlat((q.x1-st.cx)/S,(q.x2-st.cx)/S,(GROUND+2-q.y)/S,bg); bg.position.z=q.z||0; g.add(bg); }
+      else if(q.type==='pad'){ pads.push(q); }
+      else if(q.type==='step'){ var h2=(GROUND-q.y)/S; var m2=box(q.w/S,h2,.36,M.pad); m2.position.set((q.x+q.w/2-st.cx)/S,h2/2,0); g.add(m2); }
+      else if(q.type==='box'){ var isTowel=q.c==='#ffd54a', isChair=o.pose==='assistpull'; var bm=box(q.w/S,isTowel?.02:q.h/S,isTowel?.3:.4,isTowel?M.towel:(isChair?M.chair:M.plate)); bm.position.set((q.x+q.w/2-st.cx)/S,isTowel?.01:(GROUND+2-q.y-q.h/2)/S,0); g.add(bm); }
+      else if(q.type==='wall'){ var wx=(q.x-st.cx)/S; var wl=box(.06,2.2,1.4,M.wall.clone()); wl.position.set(wx,1.2,0); wl.receiveShadow=true; g.add(wl); st.walls.push({m:wl,x:wx,open:wx>0?-1:1}); }
+      else if(q.type==='anchor'){ var an=ball(.03,M.yel); an.position.copy(V([q.x,q.y])); g.add(an); }
+    });
+    if(pads.length){ // incline bench: first pad = back, second = seat (if present)
+      var back=pads[0], seat=pads[1];
+      if(seat){ benchIncline(V(seat.a),V(seat.b),V(back.a),V(back.b),g); }
+      else { var a=V(back.a), b=V(back.b); var d=new THREE.Vector3().subVectors(b,a); var m=box(.29,d.length(),.075,M.pad); m.position.copy(a).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(UP,d.clone().normalize()); g.add(m);
+        if(back.leg){ var lg=V(back.leg); var post=box(.05,lg.y,.05,M.galv); post.position.set(lg.x,lg.y/2,0); g.add(post); var foot=box(.06,.05,.46,M.galv); foot.position.set(lg.x,.025,0); g.add(foot); } }
+    }
+    return g;
+  }
+
+  // ---------- scene ----------
+  function ease(x){ return x<.5? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2; }
+  function phaseT(ms){ var c=[300,700,350,1250], tot=2600, x=ms%tot; if(x<c[0]) return 0; x-=c[0]; if(x<c[1]) return ease(x/c[1]); x-=c[1]; if(x<c[2]) return 1; x-=c[2]; return 1-ease(x/c[3]); }
+  function open(host, exDef, color, opts){
+    opts=opts||{};
+    return loadThree().then(function(){ close(); var T=THREE; UP=new T.Vector3(0,1,0);
+      var pose=opts.pose||'', mode= HANG.indexOf(pose)>=0?'hang' : DIP.indexOf(pose)>=0?'dip' : VKR.indexOf(pose)>=0?'vkr' : null;
+      st={ex:exDef, t:0, play:true, speed:1, clock:0, last:performance.now(), el:.2, dist:4.4, host:host,
+        o:{lat:LAT[pose]||null, gripY:GRIPY.indexOf(pose)>=0, neutral:NEUTRAL.indexOf(pose)>=0, front:exDef.view==='front', side:SIDE.indexOf(pose)>=0, lift:(SIDE.indexOf(pose)>=0?.1:0), prone:PRONE.indexOf(pose)>=0, mode:mode, pose:pose, zs:.2, zw: mode==='hang'?.44: mode==='dip'?.3: (mode==='vkr'?.38:.22), ze: mode==='hang'?.36: mode==='dip'?.27:(mode==='vkr'?.3:.23)}};
+      st.walls=[];
+      st.az = exDef.view==='front'? .35 : (mode==='hang'? -.9 : .6);
+      if(!mode && (exDef.fixed||[]).some(function(q){return q.type==='wall';})) st.az=-.75;
+      var j0=joints(exDef,0), xs=[], ys=[]; var jb=exDef.b?joints(exDef,1):j0;
+      [j0,jb].forEach(function(J){ for(var k in J){ xs.push(J[k][0]); ys.push(GROUND+2-J[k][1]); } });
+      st.cx=(Math.min.apply(null,xs)+Math.max.apply(null,xs))/2;
+      st.cy=Math.max(.7,(Math.min.apply(null,ys)+Math.max.apply(null,ys))/2/S); if(mode==='hang') st.cy+=.1; var bh=(Math.max.apply(null,ys)-Math.min.apply(null,ys))/S+.5, bw=(Math.max.apply(null,xs)-Math.min.apply(null,xs))/S+.75, asp=host.clientWidth/host.clientHeight; st.dist=Math.max(2.8,Math.min(6,Math.max(bh/2/.325,bw/2/(.325*asp))+(mode==='vkr'?1.7:mode?.75:.55))); if(mode==='vkr') st.cy+=.35;
+      var w=host.clientWidth, h=host.clientHeight;
+      if(!R){ R=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'}); R.shadowMap.enabled=true; R.shadowMap.type=T.PCFShadowMap; R.outputEncoding=T.sRGBEncoding; bindOrbit(R.domElement); }
+      var r=R; r.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); r.setSize(w,h);
+      host.innerHTML=''; host.appendChild(r.domElement); st.r=r;
+      var sc=new T.Scene(); sc.background=new T.Color(opts.dark?0x181b21:0xf2f3f5); st.sc=sc;
+      st.cam=new T.PerspectiveCamera(36,w/h,.05,50);
+      sc.add(new T.HemisphereLight(0xffffff,0xaab0ba,.62));
+      var dl=new T.DirectionalLight(0xffffff,.62); dl.position.set(2.2,4.2,3.2); dl.castShadow=true; dl.shadow.mapSize.set(1024,1024); dl.shadow.radius=4; dl.shadow.bias=-.0006; var c=dl.shadow.camera; c.left=-2.6;c.right=2.6;c.top=2.8;c.bottom=-2.4; sc.add(dl);
+      var fill=new T.DirectionalLight(0xffffff,.2); fill.position.set(-3,2.5,-2.5); sc.add(fill);
+      var floor=new T.Mesh(new T.CircleGeometry(30,48),new T.ShadowMaterial({opacity:opts.dark?.45:.16})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; sc.add(floor);
+      mats(color);
+      st.grip=gripSides(exDef,mode); st.gripR=gripRadius(exDef,mode);
+      st.body=buildBody(hiSet(opts.muscle)); sc.add(st.body.g);
+      st.p0=poseBody(st.body,joints(exDef,0),st.o);
+      st.eq=buildEquip(exDef,st.o.front); sc.add(st.eq.g);
+      sc.add(buildFixed(exDef,st.o));
+      frame(); st.raf=requestAnimationFrame(loop);
+      st.ro=function(){ if(!st) return; var w2=host.clientWidth,h2=host.clientHeight; r.setSize(w2,h2); st.cam.aspect=w2/h2; st.cam.updateProjectionMatrix(); }; window.addEventListener('resize',st.ro);
+      return st;
+    });
+  }
+  function frame(){
+    var j=joints(st.ex,st.t), p=poseBody(st.body,j,st.o);
+    st.eq.dyn.forEach(function(f){ f(p,j); });
+    var c=st.cam, tgt=st.focus? st.focus(p) : new THREE.Vector3(0,st.cy,0);
+    c.position.set(st.dist*Math.cos(st.el)*Math.sin(st.az), tgt.y+st.dist*Math.sin(st.el), st.dist*Math.cos(st.el)*Math.cos(st.az)); c.lookAt(tgt);
+    st.walls.forEach(function(w){ var behind=(c.position.x-w.x)*w.open<0; var m=w.m.material; m.transparent=behind; m.opacity=behind?.12:1; m.depthWrite=!behind; });
+    st.r.render(st.sc,c);
+  }
+  function loop(now){ if(!st) return; var dt=Math.min(100,now-st.last); st.last=now; if(document.hidden){ st.raf=requestAnimationFrame(loop); return; }
+    if(st.play && st.ex.b){ st.clock+=dt*st.speed; st.t=phaseT(st.clock); if(st.onPhase) st.onPhase(st.t); }
+    frame(); st.raf=requestAnimationFrame(loop); }
+  function bindOrbit(el){ var pts={}, pinch=null; el.style.touchAction='none';
+    el.addEventListener('pointerdown',function(e){ pts[e.pointerId]={x:e.clientX,y:e.clientY}; try{el.setPointerCapture(e.pointerId);}catch(x){} });
+    el.addEventListener('pointermove',function(e){ if(!pts[e.pointerId]||!st) return; var ids=Object.keys(pts);
+      if(ids.length===1){ var p=pts[e.pointerId]; st.az-=(e.clientX-p.x)*.01; st.el=Math.max(-.1,Math.min(1.3,st.el+(e.clientY-p.y)*.008)); }
+      pts[e.pointerId]={x:e.clientX,y:e.clientY};
+      if(ids.length===2){ var a=pts[ids[0]],b=pts[ids[1]], d=Math.hypot(a.x-b.x,a.y-b.y); if(pinch) st.dist=Math.max(1.8,Math.min(8,st.dist*pinch/d)); pinch=d; } });
+    var up=function(e){ delete pts[e.pointerId]; pinch=null; }; el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
+    el.addEventListener('wheel',function(e){ e.preventDefault(); if(!st) return; st.dist=Math.max(1.8,Math.min(8,st.dist*(1+e.deltaY*.001))); },{passive:false}); }
+  function close(){ if(!st) return; cancelAnimationFrame(st.raf); window.removeEventListener('resize',st.ro);
+    try{ st.sc.traverse(function(o){ if(o.geometry) o.geometry.dispose(); }); Object.keys(M).forEach(function(k){ M[k].dispose(); }); if(R.domElement.parentNode) R.domElement.parentNode.removeChild(R.domElement); R.renderLists.dispose(); }catch(e){}
+    st=null; }
+  return {open:open, close:close, state:function(){return st;},
+    setView:function(n){ if(!st) return; var side=!st.o.front; st.az = n==='side'? (side?0:Math.PI/2) : n==='front'? (side?Math.PI/2:0) : n==='back'? (side?-Math.PI/2:Math.PI) : (side?.6:.5); st.el= n==='top'?1.1:.2; },
+    toggle:function(){ if(st){ st.play=!st.play; return st.play; } }, speed:function(s){ if(st) st.speed=s; },
+    seek:function(t){ if(st){ st.play=false; st.t=t; frame(); } } };
+})();

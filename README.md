@@ -59,3 +59,10 @@
 - **مفتاح الـ API مش موجود في الريبو ولا في الـ APK.** محفوظ في الشيت في الإعدادات (`api_key`)، وفي اللينك بتاعك بس (`#k=...`). متشاركش اللينك ده.
 - الريبو عام، فمتحطّش فيه أي باسورد أو مفتاح.
 - `Code.gs` هنا مكتوب فيه `PUT_SHEET_ID` و`PUT_DRIVE_FOLDER_ID` مكان القيم الحقيقية. القيم الحقيقية موجودة في مشروع Apps Script نفسه.
+
+---
+
+## النسخة الجديدة (تجربة) — `next/`
+لينك التجربة: https://mostafaesam2900-tech.github.io/gym/next/
+- الشاشات: `next/src/app.html`، والـ 3D: `next/src/view3d.js`. بعد أي تعديل شغّل `python3 next/build.py`.
+- `next/server.js` هو `server.js` الحالي + أمرين جداد (`boot2` و`sync`). بيترفع على فولدر الدرايف باسم `server.js`.
