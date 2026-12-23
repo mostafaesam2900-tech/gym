@@ -253,6 +253,10 @@ inccurl:{a:{t:218,ua1:0,fa1:0,ua2:4,fa2:3,th1:85,sh1:0,th2:88,sh2:2,anchor:{j:'H
 skull:{a:{t:270,ua1:200,fa1:250,ua2:203,fa2:252,th1:80,sh1:2,th2:84,sh2:4,anchor:{j:'H',x:172,y:163}},
   b:{fa1:200,fa2:203}, eq:[{type:'bar'}], fixed:[BENCH_LY]},
 pushdown:{a:{t:174,ua1:6,fa1:150,ua2:6,fa2:150}, b:{fa1:4,fa2:4}, eq:[{type:'band',from:'W1',to:[178,14],h:1}], fixed:[{type:'station',x:178,y:14,dir:1}]},
+superman:{a:{t:91,hd:-6,ua1:92,fa1:92,ua2:92,fa2:92,th1:-90,sh1:-90,th2:-90,sh2:-90,ft1:-80,ft2:-80,anchor:{j:'H',x:128,y:209}}, b:{t:110,hd:4,ua1:112,fa1:114,ua2:112,fa2:114,th1:-103,sh1:-104,th2:-103,sh2:-104}},
+birddog:{a:{t:104,hd:6,th1:0,sh1:-90,ft1:-90,th2:0,sh2:-90,ft2:-90,ua1:0,fa1:0,ua2:0,fa2:0,anchor:{j:'K1',x:104,y:212}}, b:{ua1:98,fa1:99,th2:-94,sh2:-93,ft2:-20}},
+plank:{a:{t:102,hd:-4,ua1:0,fa1:90,ua2:0,fa2:90,th1:-80,sh1:-81,th2:-80,sh2:-81,ft1:8,ft2:8,anchor:{j:'E1',x:186,y:213}}, b:{t:101}},
+revcurl:{a:{ua1:6,fa1:12,ua2:8,fa2:14}, b:{ua1:2,fa1:146,ua2:4,fa2:148}, eq:[{type:'bar'}]},
 pulldown:{a:{t:184,th1:0,sh1:-88,th2:0,sh2:-88,ft1:-80,ft2:-80,ua1:158,fa1:156,ua2:158,fa2:156,anchor:{j:'H',x:116,y:170}}, b:{ua1:-14,fa1:160,ua2:-14,fa2:160}, eq:[{type:'band',from:'W1',to:[168,14],sp:.42,h:1}], fixed:[{type:'station',x:168,y:14,dir:1}]},
 cablefly:{a:{t:172,ua1:76,fa1:84,ua2:76,fa2:84,th1:14,sh1:-6,th2:-14,sh2:-22,ft2:60,anchor:{j:'H',x:140,y:130}}, b:{ua1:64,fa1:72,ua2:64,fa2:72}, eq:[{type:'band',from:'W1',to:[92,18],sp:.42,h:1}], fixed:[{type:'station',x:92,y:18,dir:-1}]},
 tubecurl:{a:{t:184,th1:88,sh1:66,th2:88,sh2:66,ft1:150,ft2:150,ikW1:{j:'H',dx:-6,dy:10,hint:[-1,0]},ikW2:{j:'H',dx:-6,dy:10,hint:[-1,0]},anchor:{j:'H',x:92,y:168}}, b:{sh1:-20,sh2:-20,ft1:70,ft2:70}, eq:[{type:'band',from:'A1',to:[232,112]},{type:'band',from:'A2',to:[232,112]}], fixed:[{type:'bench',x1:44,x2:116,y:180},{type:'station',x:232,y:112,dir:1,low:1}]},
@@ -313,7 +317,7 @@ var V3 = (function(){
   var HANG=['pullup','chinup','negpull','assistpull','scappull','hlr'], DIP=['dipchest','dipup','negdip'], VKR=['vkr'];
   var PRONE=['dblegcurl','neckext'];
   var LAT={ pulldown:{ze:[.3,.36],zw:[.36,.34]}, cablefly:{ze:[.72,.25],zw:[1.02,.07]}, pushdown:{ze:[.2,.2],zw:[.14,.16]}, facepull:{ze:[.22,.5],zw:[.1,.36]}, tubecurl:{ze:[.27,.27],zw:[.2,.2]}, dbbench:{ze:[.32,.32],zw:[.24,.22]}, incpress:{ze:[.32,.32],zw:[.24,.2]}, ohp:{ze:[.34,.34],zw:[.27,.24]},
-    flyes:{ze:[.52,.24],zw:[.66,.12]}, revfly:{ze:[.22,.55],zw:[.2,.78]}, skull:{ze:[.17,.17],zw:[.15,.15]}, pushup:{ze:[.3,.33],zw:[.27,.27]},
+    flyes:{ze:[.52,.24],zw:[.66,.12]}, revfly:{ze:[.22,.55],zw:[.2,.78]}, revcurl:{ze:[.22,.22],zw:[.22,.22]}, plank:{ze:[.21,.21],zw:[.16,.16]}, superman:{ze:[.24,.24],zw:[.26,.26]}, skull:{ze:[.17,.17],zw:[.15,.15]}, pushup:{ze:[.3,.33],zw:[.27,.27]},
     ohext:{ze:[.17,.17],zw:[.06,.06]}, goblet:{ze:[.17,.2],zw:[.08,.08]}, bbcurl:{ze:[.22,.22],zw:[.22,.22]}, bbrow:{ze:[.24,.27],zw:[.24,.24]},
     wristcurl:{ze:[.18,.18],zw:[.15,.15]}, scappull:{ze:[.38,.38],zw:[.44,.44]}, crunch:{ze:[.2,.2],zw:[.07,.07]}, conc:{ze:[.1,.12],zw:[.02,.13],zh:.23}, neckflex:{ze:[.2,.2],zw:[.08,.08]}, neckext:{ze:[.2,.2],zw:[.08,.08]},
     necklatp:{ze:[.2,.2],zw:[.17,.17],ze2:[.15,.15],zw2:[.12,.12]}, sliderlc:{ze:[.27,.27],zw:[.32,.32]}, bridge:{ze:[.27,.27],zw:[.32,.32]}, abduction:{ze:[.26,.26],zw:[.25,.25],ze2:[.16,.16],zw2:[.12,.12]}, sideplank:{flip:1,ze:[.21,.21],zw:[.2,.2]},
@@ -366,7 +370,7 @@ var V3 = (function(){
   var MM={pullup:'lat|mid bi br fa dR',chinup:'lat bi|mid br fa',negpull:'lat|mid bi br fa',assistpull:'lat bi|mid br fa',scappull:'mid|lat trap fa',
     dbbench:'ch|chU tri dF',incpress:'chU|ch dF tri',flyes:'ch|dF',pushup:'ch|tri dF abs',dipchest:'chL|ch tri dF',dipup:'tri|chL dF',negdip:'tri chL|dF',
     bbrow:'lat mid|dR bi low trap',onearmrow:'lat|mid dR bi fa',csrow:'mid lat|dR bi',ohp:'dF dS|tri trap',lateral:'dS|trap dF',revfly:'dR|mid trap',pullapart:'dR mid|trap',facepull:'dR|mid trap bi',dislocate:'dF dR|trap ch',
-    bbcurl:'bi|br fa',inccurl:'bi|br',conc:'bi|br',hammer:'br|bi fa',wristcurl:'fa|',ohext:'tri|',skull:'tri|',dbkick:'tri|dR',pushdown:'tri|fa',pulldown:'lat|mid bi br dR',cablefly:'ch chL|dF',tubecurl:'ham|calf',shrug:'trap|fa',
+    bbcurl:'bi|br fa',inccurl:'bi|br',conc:'bi|br',hammer:'br|bi fa',wristcurl:'fa|',ohext:'tri|',skull:'tri|',dbkick:'tri|dR',pushdown:'tri|fa',pulldown:'lat|mid bi br dR',superman:'low|glu ham mid',birddog:'low|glu abs dF',plank:'abs|obl low dF',revcurl:'br fa|bi',cablefly:'ch chL|dF',tubecurl:'ham|calf',shrug:'trap|fa',
     bulgarian:'qu glu|ham gm',goblet:'qu|glu low abs',stepup:'qu glu|ham calf',revlunge:'qu glu|ham',lunge:'qu glu|ham',bwsquat:'qu glu|ham',slrdl:'ham glu|low gm',rdl:'ham glu|low fa',hipthrust:'glu|ham qu',bridge:'glu|ham',sliderlc:'ham|glu calf',dblegcurl:'ham|calf',nordic:'ham|calf glu',abduction:'gm|glu',legswing:'ham|glu qu',
     calfsl:'calf|',seatcalf:'calf|',vkr:'abs|obl',hlr:'abs|obl fa',crunch:'abs|obl',sideplank:'obl|abs gm dS',catcow:'low|abs',jacks:'dS calf|qu',armcircle:'dS dF|dR',neckflex:'neck|',neckext:'neck|trap',necklatp:'neck|trap',chintuck:'neck|'};
   function hiSet(pose){ var h={}, q=(MM[pose]||'|').split('|'); q[1].split(' ').forEach(function(k){ if(k) h[k]=1; }); q[0].split(' ').forEach(function(k){ if(k) h[k]=2; }); return h; }
@@ -614,7 +618,7 @@ var V3 = (function(){
       st.walls=[];
       st.az = exDef.view==='front'? .35 : (mode==='hang'? -.9 : .6);
       if(!mode && (exDef.fixed||[]).some(function(q){return q.type==='wall';})) st.az=-.75;
-      var BK={pulldown:[-.9,.15],cablefly:[1.05,.18],pushdown:[-.7,.15],tubecurl:[-.35,.15],dbbench:[1,.62],incpress:[1.1,.42],flyes:[1,.62],pushup:[1.1,-.05],dipchest:[1,.12],vkr:[1.25,.12],neckflex:[1.2,.75],necklatp:[.5,.5],bbcurl:[1.15],inccurl:[1.15,.3],ohp:[1.15],shrug:[2.6],pullapart:[2.6],revfly:[-.7,.5],bbrow:[-.5,.55],onearmrow:[-.3,.6],rdl:[-.9,.25],slrdl:[-.9,.25],dblegcurl:[-.4,.5],calfsl:[-2.2],seatcalf:[-.7,.05],hipthrust:[-.7,.02],sliderlc:[-.5,.02],bridge:[-.7,.02],crunch:[.7,.6],abduction:[-.5,.5],dbkick:[-.6,.3],skull:[-.5,.2],ohext:[-.7],neckext:[-.8,.4],facepull:[-.95,.2],legswing:[-.7],goblet:[.7],dipup:[-.8]}[pose]; if(BK){ st.az=BK[0]; if(BK[1]!=null) st.el=BK[1]; }
+      var BK={superman:[-.6,.55],birddog:[-.6,.45],plank:[.7,.05],revcurl:[1.15],pulldown:[-.9,.15],cablefly:[1.05,.18],pushdown:[-.7,.15],tubecurl:[-.35,.15],dbbench:[1,.62],incpress:[1.1,.42],flyes:[1,.62],pushup:[1.1,-.05],dipchest:[1,.12],vkr:[1.25,.12],neckflex:[1.2,.75],necklatp:[.5,.5],bbcurl:[1.15],inccurl:[1.15,.3],ohp:[1.15],shrug:[2.6],pullapart:[2.6],revfly:[-.7,.5],bbrow:[-.5,.55],onearmrow:[-.3,.6],rdl:[-.9,.25],slrdl:[-.9,.25],dblegcurl:[-.4,.5],calfsl:[-2.2],seatcalf:[-.7,.05],hipthrust:[-.7,.02],sliderlc:[-.5,.02],bridge:[-.7,.02],crunch:[.7,.6],abduction:[-.5,.5],dbkick:[-.6,.3],skull:[-.5,.2],ohext:[-.7],neckext:[-.8,.4],facepull:[-.95,.2],legswing:[-.7],goblet:[.7],dipup:[-.8]}[pose]; if(BK){ st.az=BK[0]; if(BK[1]!=null) st.el=BK[1]; }
       var j0=joints(exDef,0), xs=[], ys=[]; var jb=exDef.b?joints(exDef,1):j0;
       [j0,jb].forEach(function(J){ for(var k in J){ xs.push(J[k][0]); ys.push(GROUND+2-J[k][1]); } });
       st.cx=(Math.min.apply(null,xs)+Math.max.apply(null,xs))/2;
@@ -642,7 +646,7 @@ var V3 = (function(){
   }
   function settle(){ var ex=st.ex, T=ex.b?24:0, run=function(t){ st.t=t; return poseBody(st.body,joints(ex,t),st.o); }, best={1:[-1,0],2:[-1,0]}, i;
     for(i=0;i<=T;i++){ st.hk=null; st.bd=null; run(T?i/T:0); ['1','2'].forEach(function(s){ var h=st.hk[s]; if(h.str>best[s][0]+.02) best[s]=[h.str,i,h.pn.clone(),h.ga.clone(),h.gx.clone(),h.fl]; }); }
-    var PALM={bbrow:'b',rdl:'b',ohp:'f',dbbench:'d',incpress:'d',skull:'d',hipthrust:'d',bbcurl:'f',inccurl:'f',conc:'f',chinup:'b',assistpull:'b',wristcurl:'u',lateral:'i',pulldown:'f',cablefly:'i',pushdown:'f',facepull:'n'}, rule=PALM[st.o.pose];
+    var PALM={revcurl:'b',bbrow:'b',rdl:'b',ohp:'f',dbbench:'d',incpress:'d',skull:'d',hipthrust:'d',bbcurl:'f',inccurl:'f',conc:'f',chinup:'b',assistpull:'b',wristcurl:'u',lateral:'i',pulldown:'f',cablefly:'i',pushdown:'f',facepull:'n'}, rule=PALM[st.o.pose];
     var keep={}; ['1','2'].forEach(function(s){ var q=best[s], sum=0, k; st.hk=null; st.bd=null; run(T?q[1]/T:0); for(k=q[1];k<=T;k++){ run(T?k/T:0); sum+=st.hk[s].tw; } for(k=T;k>=0;k--){ run(T?k/T:0); sum+=st.hk[s].tw; } keep[s]=st.hk[s]; });
     var p0=run(0), up=p0.S.clone().sub(p0.H).normalize(), rt=new THREE.Vector3().crossVectors(st.fwd,up), one=p0.S1.clone().sub(p0.S2), r1=one.dot(rt)>0;
     ['1','2'].forEach(function(s){ var h=keep[s]; h.xs=(s==='1')===r1?1:-1; var want= rule==='f'?st.fwd.clone(): rule==='b'?st.fwd.clone().negate(): rule==='d'?up.clone().negate(): rule==='u'?UP.clone(): rule==='n'?UP.clone().negate(): rule==='i'?one.clone().multiplyScalar(s==='1'?-1:1): null;
@@ -674,7 +678,7 @@ var V3 = (function(){
   function close(){ if(!st) return; cancelAnimationFrame(st.raf); window.removeEventListener('resize',st.ro);
     try{ st.sc.traverse(function(o){ if(o.geometry) o.geometry.dispose(); }); Object.keys(M).forEach(function(k){ M[k].dispose(); }); if(R.domElement.parentNode) R.domElement.parentNode.removeChild(R.domElement); R.renderLists.dispose(); }catch(e){}
     st=null; }
-  return {open:open, close:close, muscles:function(pose){ var q=(MM[pose]||'|').split('|').map(function(x){ return x.split(' ').filter(Boolean).map(function(k){ return MN[k]; }); }); return {main:q[0],help:q[1]}; }, state:function(){return st;},
+  return {open:open, close:close, keys:function(pose){ return (MM[pose]||'|').split('|')[0].split(' ').filter(Boolean); }, muscles:function(pose){ var q=(MM[pose]||'|').split('|').map(function(x){ return x.split(' ').filter(Boolean).map(function(k){ return MN[k]; }); }); return {main:q[0],help:q[1]}; }, state:function(){return st;},
     setView:function(n){ if(!st) return; var side=!st.o.front; st.az = n==='side'? (side?0:Math.PI/2) : n==='front'? (side?Math.PI/2:0) : n==='back'? (side?-Math.PI/2:Math.PI) : (side?.6:.5); st.el= n==='top'?1.1:.2; },
     toggle:function(){ if(st){ st.play=!st.play; return st.play; } }, speed:function(s){ if(st) st.speed=s; },
     seek:function(t){ if(st){ st.play=false; st.t=t; frame(); } } };
@@ -682,7 +686,7 @@ var V3 = (function(){
 </script>
 <script>
 'use strict';
-var API_URL='https://script.google.com/macros/s/AKfycbzjWfw9wUj0lkUYTjaa3T2wmD79HbUObuZsZ26_wgtEA6jiM4Zrc1GA4PWrw_KcitI/exec', VER='2026.12.23-0023';
+var API_URL='https://script.google.com/macros/s/AKfycbzjWfw9wUj0lkUYTjaa3T2wmD79HbUObuZsZ26_wgtEA6jiM4Zrc1GA4PWrw_KcitI/exec', VER='2026.12.23-0044';
 // ---------- helpers ----------
 var $=function(s){ return document.querySelector(s); };
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return '&#'+c.charCodeAt(0)+';'; }); }
@@ -829,15 +833,17 @@ function dayBtns(){ var c=cyc().day, S=sets(); return seq().map(function(d,i){ v
 function weekAvg(){ var m={}; weights().forEach(function(x){ var k=wkStart(x.d); (m[k]=m[k]||[]).push(x.w); }); return Object.keys(m).sort().map(function(k){ return {k:k,v:m[k].reduce(function(a,b){ return a+b; },0)/m[k].length,n:m[k].length}; }); }
 function chart(p){ if(!p.length) return ''; var W=330,H=130,ys=p.map(function(q){ return q.y; }), a=Math.min.apply(null,ys), b=Math.max.apply(null,ys); if(b-a<1){ var c=(a+b)/2; a=c-.5; b=c+.5; } var n=p.length, X=function(i){ return n===1?W/2:26+i*(W-52)/(n-1); }, Y=function(v){ return 92-(v-a)/(b-a)*62; }, skip=n>5?Math.ceil(n/5):1;
   return '<svg class="ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="من '+f(p[0].y)+' لـ '+f(p[n-1].y)+'"><polyline points="'+p.map(function(q,i){ return X(i).toFixed(1)+','+Y(q.y).toFixed(1); }).join(' ')+'" stroke="var(--acc)" stroke-width="3"/>'+p.map(function(q,i){ var s=(n-1-i)%skip===0; return '<circle cx="'+X(i)+'" cy="'+Y(q.y)+'" r="'+(s?5:3)+'" fill="var(--acc)" stroke="none"/>'+(s?'<text x="'+X(i)+'" y="'+(Y(q.y)-12)+'" text-anchor="middle">'+f(Math.round(q.y*10)/10)+'</text><text class="x" x="'+X(i)+'" y="124" text-anchor="middle">'+q.x+'</text>':''); }).join('')+'</svg>'; }
-function group(m){ m=String(m).split('+')[0]; return /صدر/.test(m)?'صدر':/ظهر|عريض/.test(m)?'ضهر':/كتف|ترابيس/.test(m)?'كتف':/فخذ|مؤخرة|سمانة/.test(m)||(/خلفية/.test(m)&&!/رقبة/.test(m))?'رجل':/باي|تراي|ساعد|براكيالس/.test(m)?'دراع':'بطن ورقبة'; }
+var GR={chU:'صدر',ch:'صدر',chL:'صدر',lat:'ضهر',mid:'ضهر',trap:'ترابيس',dF:'كتف',dS:'كتف',dR:'كتف',bi:'باي',br:'باي',tri:'تراي',fa:'سواعد',abs:'بطن',obl:'بطن',low:'قطنية',glu:'جلوتز',gm:'جلوتز',qu:'فخذ أمامية',ham:'فخذ خلفية',calf:'سمانة',neck:'رقبة'};
+var GL=['صدر','ضهر','قطنية','ترابيس','كتف','باي','تراي','سواعد','بطن','فخذ أمامية','فخذ خلفية','جلوتز','سمانة','رقبة'];
+function groups(e){ return V3.keys(e.pose).map(function(k){ return GR[k]; }).filter(function(g,i,a){ return a.indexOf(g)===i; }); }
 function vProg(){ var w=weekAvg(), l=w[w.length-1], all=weights(), h=head('التقدم');
   h+='<div class="card"><div class="row sb"><div>'+(l?'<p class="mut">متوسط وزنك '+(l.k===wkStart(today())?'الأسبوع ده':'في آخر أسبوع مسجل')+'</p><b style="font-size:34px;line-height:1.2">'+f(Math.round(l.v*10)/10)+' <span style="font-size:17px;font-weight:400">كجم</span></b>':'<h2>وزن الجسم</h2><p class="mut">سجّل وزنك الصبح 3 مرات في الأسبوع</p>')+'</div><button class="btn s" style="width:auto;padding:0 18px;flex:none" data-a="bw">سجّل وزنك</button></div>'+chart(w.slice(-10).map(function(x){ return {x:dm(x.k),y:x.v}; }));
   if(w.length>=2){ var a=w[Math.max(0,w.length-4)], r=(l.v-a.v)/(diff(a.k,l.k)/7); h+='<p>'+(r>=0?'بتزيد ':'بتنزل ')+f(Math.abs(Math.round(r*100)/100))+' كجم في الأسبوع، '+(r>1?'وده أسرع من اللازم':r<.25?'وده أبطأ من الهدف (نص كيلو)':'وده في الهدف')+'</p>'; } else if(l) h+='<p class="mut">المعدل هيظهر بعد أسبوعين قياس</p>'; h+='</div>';
   var S=sets(), by={}; S.forEach(function(s){ if(!isT(s)) (by[s.ex]=by[s.ex]||[]).push(s); });
   var ids=Object.keys(by).sort(function(a,b){ return by[b][by[b].length-1].ts-by[a][by[a].length-1].ts; });
   h+='<div class="card" style="gap:4px"><h2>أوزانك في التمارين</h2>'+(ids.length? ids.slice(0,UI.allEx?99:6).map(function(id){ var e=exById('',id), a=best(by[id].filter(function(s){ return s.d===by[id][0].d; }),e), z=best(by[id].filter(function(s){ return s.d===by[id][by[id].length-1].d; }),e); return '<button class="ln" data-a="hist" data-p="'+esc(id)+'"><span class="en" style="font-size:16px">'+esc(e?e.name:id)+'</span><span class="row" style="gap:8px;align-items:baseline;flex:none">'+(a!==z&&bt(a,e)!==bt(z,e)?'<small>كان '+(isBand(e)?bt(a,e):z.w?f(a.w):f(a.r))+'</small>':'')+'<b>'+bt(z,e)+'</b></span></button>'; }).join('')+(ids.length>6&&!UI.allEx?'<button class="btn s g" data-a="allex">كل التمارين</button>':'') : '<p class="mut">هتظهر هنا بعد أول تمرينة تسجلها</p>')+'</div>';
-  var ws=addD(today(),-6), dn={}, pl={}; D.ex.forEach(function(e){ var g=group(e.muscle); pl[g]=(pl[g]||0)+need(e); }); S.forEach(function(s){ if(s.d>=ws&&!isT(s)){ var e=exById(s.day,s.ex), g=e?group(e.muscle):null; if(g) dn[g]=(dn[g]||0)+1; } });
-  h+='<div class="card" style="gap:8px"><h2>مجموعات آخر 7 أيام</h2>'+['صدر','ضهر','كتف','دراع','رجل','بطن ورقبة'].map(function(g){ var a=dn[g]||0, b=pl[g]||1; return '<div class="row"><span style="width:82px;font-size:15px">'+g+'</span><div class="bar" style="height:12px;border-radius:6px"><i style="border-radius:6px;width:'+Math.min(100,a/b*100)+'%"></i></div><span style="width:64px;font-size:14px;font-weight:600">'+a+' من '+b+'</span></div>'; }).join('')+'</div>'; return h; }
+  var ws=addD(today(),-6), dn={}, pl={}; D.ex.forEach(function(e){ groups(e).forEach(function(g){ pl[g]=(pl[g]||0)+need(e); }); }); S.forEach(function(s){ if(s.d>=ws&&!isT(s)){ var e=exById(s.day,s.ex); if(e) groups(e).forEach(function(g){ dn[g]=(dn[g]||0)+1; }); } });
+  h+='<div class="card" style="gap:8px"><h2>مجموعات آخر 7 أيام</h2><p class="mut" style="font-size:14px">من مجموع الدورة الكاملة</p>'+GL.filter(function(g){ return pl[g]; }).map(function(g){ var a=dn[g]||0, b=pl[g]||1; return '<div class="row"><span style="width:82px;font-size:15px">'+g+'</span><div class="bar" style="height:12px;border-radius:6px"><i style="border-radius:6px;width:'+Math.min(100,a/b*100)+'%"></i></div><span style="width:64px;font-size:14px;font-weight:600">'+a+' من '+b+'</span></div>'; }).join('')+'</div>'; return h; }
 function best(a,e){ return a.reduce(function(m,s){ var x=load(e,s.w), y=load(e,m.w); return x>y||(x===y&&s.r>m.r)?s:m; }); }
 function bt(s,e){ return s.w? wt(e,s.w)+(isBand(e)?'':' كجم') : f(s.r)+(e&&e.type==='ثواني'?' ثانية':' عدّة'); }
 // ---------- food ----------
