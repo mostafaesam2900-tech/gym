@@ -15,7 +15,7 @@ function _tzOffset(){ var z=Utilities.formatDate(new Date(),TZ,'XXX'); return z=
 // ---------- قراءة ----------
 function _boot2(){
   var st=_settings(), b={now:Date.now()};
-  b.st={phase:_num(st.phase)||1, phase_start:st.phase_start instanceof Date? _fd(st.phase_start) : String(st.phase_start||''), pull_target:_num(st.pull_target)||5, dip_target:_num(st.dip_target)||8, cycle:String(st.cycle||'')};
+  b.st={phase:_num(st.phase)||1, phase_start:st.phase_start instanceof Date? _fd(st.phase_start) : String(st.phase_start||''), pull_target:_num(st.pull_target)||5, dip_target:_num(st.dip_target)||8, cycle:String(st.cycle||''), tubes:String(st.tubes||'')};
   try{ b.st.sheet_url=_ss().getUrl(); }catch(e){}
   b.ing=_tbl(S.ING).map(function(r){ return {id:r['id'],name:r['الخامة'],unit:r['الوحدة'],kcal:_num(r['سعرات']),p:_num(r['بروتين']),c:_num(r['كارب']),f:_num(r['دهون'])}; });
   b.meals=[]; b.items=[]; var seen={};
@@ -28,17 +28,19 @@ function _boot2(){
   return b;
 }
 // ---------- مزامنة: كل تسجيل له رقم ثابت، فمستحيل يتكرر ----------
+var TUBE=['أصفر','أخضر','أحمر','أزرق','أسود'], MINI=['أخضر','أزرق','أصفر','أحمر','أسود'];
+function _band(type,w){ type=String(type); if(type.indexOf('حبل')===0) return TUBE.filter(function(c,i){ return w>>i&1; }).join(' + '); if(type.indexOf('أستك')===0) return MINI[w-1]||''; return ''; }
 var SET_TYPES=['عمل','فردي','سلبي','مساعدة','اختبار'];
 function _sync(a){
-  var ops=(a.ops||[]).slice(0,300), sh=_sh(S.WLOG), bad=[], add=[], del={}, have={}, names={}, now=Date.now();
+  var ops=(a.ops||[]).slice(0,300), sh=_sh(S.WLOG), bad=[], add=[], del={}, have={}, names={}, kind={}, now=Date.now();
   _tbl(S.WLOG).forEach(function(r){ have[String(r['id'])]=1; });
-  _tbl(S.EX).forEach(function(r){ names[r['id اليوم']+'|'+r['id التمرين']]=r['التمرين']; });
+  _tbl(S.EX).forEach(function(r){ var k=r['id اليوم']+'|'+r['id التمرين']; names[k]=r['التمرين']; kind[k]=r['النوع']; });
   ops.forEach(function(o){
     if(o.op==='set'){
       var ok=/^s[\w-]{6,40}$/.test(o.id||'') && names[o.day+'|'+o.ex] && SET_TYPES.indexOf(o.type)>=0 && o.w>=0 && o.w<=500 && o.r>0 && o.r<=1000 && o.ts>1.6e12 && o.ts<now+86400000;
       if(!ok){ bad.push(o.id||'?'); return; }
       if(have[o.id]) return; have[o.id]=1;
-      add.push([o.id,new Date(o.ts),o.day,o.ex,names[o.day+'|'+o.ex],_num(o.n),o.type,_num(o.w),_num(o.r),'']);
+      add.push([o.id,new Date(o.ts),o.day,o.ex,names[o.day+'|'+o.ex],_num(o.n),o.type,_num(o.w),_num(o.r),_band(kind[o.day+'|'+o.ex],_num(o.w))]);
     } else if(o.op==='del'){
       var k=add.length; add=add.filter(function(r){ return r[0]!==o.id; }); if(add.length===k) del[String(o.id)]=1;
     } else if(o.op==='weight' && /^\d{4}-\d\d-\d\d$/.test(o.date||'') && o.w>=20 && o.w<=300){
