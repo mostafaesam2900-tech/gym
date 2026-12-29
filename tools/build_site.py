@@ -12,7 +12,7 @@ for a,b in(('/*FONTS*/',fonts),('/*FIGJS*/',rd('src/fig.js')),('/*VIEW3D*/',rd('
 open(R+'/index.html','w',encoding='utf-8').write(h)
 open(R+'/version.json','w').write(json.dumps({'v':V}))
 json.dump({"name":"Mostafa Health","short_name":"Mostafa Health","lang":"ar","dir":"rtl","start_url":"./","scope":"./","display":"standalone","background_color":"#f2f3f5","theme_color":"#f2f3f5","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},open(R+'/manifest.json','w'),ensure_ascii=False,indent=1)
-files=['./','manifest.json','icon-192.png','assets/three.min.js']+['assets/plex-%s-%s.woff2'%(s,w) for s in UR for w in(400,600,700)]
+files=['./','manifest.json','icon-192.png','assets/three.min.js','assets/body.bin']+['assets/plex-%s-%s.woff2'%(s,w) for s in UR for w in(400,600,700)]
 open(R+'/sw.js','w').write("""const C='mh2-%s', F=%s;
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>/^mh2?-/.test(x)&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
