@@ -66,11 +66,31 @@ v,f,_,_=marching_cubes(F,0,spacing=(H,H,H),gradient_direction='ascent'); v=v+V(0
 e=1e-3; mir=lambda q: np.stack([np.abs(q[:,0]),q[:,1],q[:,2]],1)
 n=np.stack([field(mir(v+e*np.eye(3)[a]))[0]-field(mir(v-e*np.eye(3)[a]))[0] for a in range(3)],1)
 n[v[:,0]<1e-6,0]=0; n/=np.linalg.norm(n,axis=1)[:,None]
-_,per,b=field(v); o=np.sort(per,0); ord_=per.argsort(0); lab=ord_[0]+1; lab2=ord_[1]+1  # nearest muscle, and the one across its border
+_,per,b=field(v); o=np.sort(per,0); lab=per.argmin(0)+1; gap=o[1]-o[0]
 groove=np.clip((o[1]-o[0])/.012,0,1)  # 0 on the border between two muscles, 1 inside
 edge=np.clip((b+.005-o[0])/.02,-1,1)  # above 0 = muscle, below 0 = skin/bone; the app cuts the line at 0
 t=v[f]; bad=np.linalg.norm(np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]),axis=1)<1e-9; f=f[~bad]; t=v[f]
 if (np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])*n[f].mean(1)).sum()<0: f=f[:,::-1]
+# cut every triangle that crosses a border exactly on the line, so two colours meet in a clean edge
+A=[list(v),list(n),list(groove),list(edge),list(lab)]; seen={}; F2=[]
+def vert(key,ids,w,l):
+    if (key,l) not in seen:
+        seen[(key,l)]=len(A[0]); q=lambda X: sum(X[i]*t for i,t in zip(ids,w)); m=q(n); A[0].append(q(v)); A[1].append(m/np.linalg.norm(m)); A[2].append(0.); A[3].append(q(edge)); A[4].append(l)
+    return seen[(key,l)]
+def cut(i,j,l):
+    if i>j: i,j=j,i
+    t=gap[i]/(gap[i]+gap[j]+1e-9); return vert((i,j),(i,j),(1-t,t),l)
+for a,b,c in f:
+    L=[lab[a],lab[b],lab[c]]
+    if L[0]==L[1]==L[2]: F2.append((a,b,c)); continue
+    if len(set(L))==3:
+        for i,j,k in ((a,b,c),(b,c,a),(c,a,b)):
+            l=lab[i]; m=vert(tuple(sorted((a,b,c))),(a,b,c),(1/3,)*3,l); x,y=cut(i,j,l),cut(i,k,l); F2+=[(i,x,m),(i,m,y)]
+        continue
+    if L[0]==L[1]: a,b,c=c,a,b
+    elif L[0]==L[2]: a,b,c=b,c,a
+    F2+=[(a,cut(a,b,lab[a]),cut(a,c,lab[a]))]; l=lab[b]; x,y=cut(a,b,l),cut(a,c,l); F2+=[(x,b,c),(x,c,y)]
+v,n,groove,edge,lab=map(np.array,A); f=np.array(F2)
 assert len(v)*2<65536; miss=[k for i,k in enumerate(KEYS) if i and not ((lab==i)&(edge>0)).any()]; assert not miss,miss
-out=struct.pack('<II',len(v),len(f))+np.round(v*17000).astype('<i2').tobytes()+f.astype('<u2').tobytes()+np.round(n*127).astype('i1').tobytes()+lab.astype('u1').tobytes()+np.round(groove*255).astype('u1').tobytes()+np.round(edge*127).astype('i1').tobytes()+lab2.astype('u1').tobytes()
+out=struct.pack('<II',len(v),len(f))+np.round(v*17000).astype('<i2').tobytes()+f.astype('<u2').tobytes()+np.round(n*127).astype('i1').tobytes()+lab.astype('u1').tobytes()+np.round(groove*255).astype('u1').tobytes()+np.round(edge*127).astype('i1').tobytes()
 p=pathlib.Path(__file__).resolve().parent.parent/'assets'/'body.bin'; p.write_bytes(out); print(len(v),'verts',len(f),'faces',len(out)//1024,'KB'); print({k:int(((lab==i)&(edge>0)).sum()) for i,k in enumerate(KEYS)})
