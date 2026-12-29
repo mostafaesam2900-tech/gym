@@ -4,7 +4,7 @@ var V3 = (function(){
   var S=110, st=null, loading=null, UP=null, R=null;
   var HANG=['pullup','chinup','negpull','assistpull','scappull','hlr'], DIP=['dipchest','dipup','negdip'], VKR=['vkr'];
   var PRONE=['dblegcurl','neckext'];
-  var LAT={ pulldown:{ze:[.3,.36],zw:[.36,.34]}, cablefly:{ze:[.72,.25],zw:[1.02,.07]}, pushdown:{ze:[.2,.2],zw:[.14,.16]}, facepull:{ze:[.22,.5],zw:[.1,.36]}, tubecurl:{ze:[.27,.27],zw:[.2,.2]}, dbbench:{ze:[.32,.32],zw:[.24,.22]}, incpress:{ze:[.32,.32],zw:[.24,.2]}, ohp:{ze:[.34,.34],zw:[.27,.24]},
+  var LAT={ pulldown1:{ze:[.3,.36],zw:[.36,.34],ze2:[.24,.24],zw2:[.17,.17]}, lowfly:{ze:[.5,.24],zw:[.68,.06]}, pulldown:{ze:[.3,.36],zw:[.36,.34]}, cablefly:{ze:[.72,.25],zw:[1.02,.07]}, pushdown:{ze:[.2,.2],zw:[.14,.16]}, facepull:{ze:[.22,.5],zw:[.1,.36]}, tubecurl:{ze:[.27,.27],zw:[.2,.2]}, dbbench:{ze:[.32,.32],zw:[.24,.22]}, incpress:{ze:[.32,.32],zw:[.24,.2]}, ohp:{ze:[.34,.34],zw:[.27,.24]},
     flyes:{ze:[.52,.24],zw:[.66,.12]}, revfly:{ze:[.22,.55],zw:[.2,.78]}, revcurl:{ze:[.22,.22],zw:[.22,.22]}, plank:{ze:[.21,.21],zw:[.16,.16]}, superman:{ze:[.24,.24],zw:[.26,.26]}, skull:{ze:[.17,.17],zw:[.15,.15]}, pushup:{ze:[.3,.33],zw:[.27,.27]},
     ohext:{ze:[.17,.17],zw:[.06,.06]}, goblet:{ze:[.17,.2],zw:[.08,.08]}, bbcurl:{ze:[.22,.22],zw:[.22,.22]}, bbrow:{ze:[.24,.27],zw:[.24,.24]},
     wristcurl:{ze:[.18,.18],zw:[.15,.15]}, scappull:{ze:[.38,.38],zw:[.44,.44]}, crunch:{ze:[.2,.2],zw:[.07,.07]}, conc:{ze:[.1,.12],zw:[.02,.13],zh:.23}, neckflex:{ze:[.2,.2],zw:[.08,.08]}, neckext:{ze:[.2,.2],zw:[.08,.08]},
@@ -13,6 +13,8 @@ var V3 = (function(){
     bulgarian:{ze:[.25,.25],zw:[.31,.31]}, slrdl:{ze:[.25,.24],zw:[.31,.27]}, calfsl:{ze:[.25,.25],zw:[.31,.31]}, csrow:{ze:[.25,.31],zw:[.3,.3]},
     dbkick:{ze:[.24,.24],zw:[.3,.31]}, onearmrow:{ze:[.24,.27],zw:[.27,.3]} };
   var FRONTZ={ pullapart:{ze:[.24,.03],zw:[.46,.05]}, dislocate:{ze:[.1,0],zw:[.2,0],arcE:.18,arcW:.42} };
+  // both hands on one handle, moving across the body while the shoulders turn: [start, end] hand point and turn in degrees
+  var ACROSS={ chop:{h:[[.44,1.62,.3],[-.36,.86,.34]],turn:[32,-32]} };
   var GRIPY=['goblet','ohext']; var NEUTRAL=['hammer','stepup','revlunge','bulgarian','slrdl','calfsl','csrow','dbkick','onearmrow','shrug','lunge']; var SIDE=['abduction','sideplank','necklatp'];
   function loadThree(){ if(window.THREE) return Promise.resolve(); if(loading) return loading;
     loading=new Promise(function(res,rej){ var s=document.createElement('script'); s.src=THREE_URL; s.onload=res; s.onerror=function(){loading=null;rej();}; document.head.appendChild(s); }); return loading; }
@@ -58,7 +60,7 @@ var V3 = (function(){
   var MM={pullup:'lat|mid bi br fa dR',chinup:'lat bi|mid br fa',negpull:'lat|mid bi br fa',assistpull:'lat bi|mid br fa',scappull:'mid|lat trap fa',
     dbbench:'ch|chU tri dF',incpress:'chU|ch dF tri',flyes:'ch|dF',pushup:'ch|tri dF abs',dipchest:'chL|ch tri dF',dipup:'tri|chL dF',negdip:'tri chL|dF',
     bbrow:'lat mid|dR bi low trap',onearmrow:'lat|mid dR bi fa',csrow:'mid lat|dR bi',ohp:'dF dS|tri trap',lateral:'dS|trap dF',revfly:'dR|mid trap',pullapart:'dR mid|trap',facepull:'dR|mid trap bi',dislocate:'dF dR|trap ch',
-    bbcurl:'bi|br fa',inccurl:'bi|br',conc:'bi|br',hammer:'br|bi fa',wristcurl:'fa|',ohext:'tri|',skull:'tri|',dbkick:'tri|dR',pushdown:'tri|fa',pulldown:'lat|mid bi br dR',superman:'low|glu ham mid',birddog:'low|glu abs dF',plank:'abs|obl low dF',revcurl:'br fa|bi',cablefly:'ch chL|dF',tubecurl:'ham|calf',shrug:'trap|fa',
+    bbcurl:'bi|br fa',inccurl:'bi|br',conc:'bi|br',hammer:'br|bi fa',wristcurl:'fa|',ohext:'tri|',skull:'tri|',dbkick:'tri|dR',pushdown:'tri|fa',pulldown1:'lat|mid bi br dR',lowfly:'chU|ch dF',chop:'obl|abs',pulldown:'lat|mid bi br dR',superman:'low|glu ham mid',birddog:'low|glu abs dF',plank:'abs|obl low dF',revcurl:'br fa|bi',cablefly:'ch chL|dF',tubecurl:'ham|calf',shrug:'trap|fa',
     bulgarian:'qu glu|ham gm',goblet:'qu|glu low abs',stepup:'qu glu|ham calf',revlunge:'qu glu|ham',lunge:'qu glu|ham',bwsquat:'qu glu|ham',slrdl:'ham glu|low gm',rdl:'ham glu|low fa',hipthrust:'glu|ham qu',bridge:'glu|ham',sliderlc:'ham|glu calf',dblegcurl:'ham|calf',nordic:'ham|calf glu',abduction:'gm|glu',legswing:'ham|glu qu',
     calfsl:'calf|',seatcalf:'calf|',vkr:'abs|obl',hlr:'abs|obl fa',crunch:'abs|obl',sideplank:'obl|abs gm dS',catcow:'low|abs',jacks:'dS calf|qu',armcircle:'dS dF|dR',neckflex:'neck|',neckext:'neck|trap',necklatp:'neck|trap',chintuck:'neck|'};
   function hiSet(pose){ var h={}, q=(MM[pose]||'|').split('|'); q[1].split(' ').forEach(function(k){ if(k) h[k]=1; }); q[0].split(' ').forEach(function(k){ if(k) h[k]=2; }); return h; }
@@ -98,7 +100,7 @@ var V3 = (function(){
     (ex.eq||[]).forEach(function(q){ var t=q.type, at=q.at;
       if(t==='bar'||t==='dbv'||t==='spring'||t==='stick'){ s.W1=s.W2=1; }
       else if(t==='db'){ (Array.isArray(at)?at:[at||'W1']).forEach(function(k){ if(k in s) s[k]=1; }); }
-      else if(t==='band'){ [q.from,q.to].forEach(function(k){ if(typeof k==='string'&&k in s) s[k]=1; }); } });
+      else if(t==='band'){ [q.from,q.to].forEach(function(k){ if(typeof k==='string'&&k in s) s[k]=1; }); if(q.one&&ex.view==='front') s.W2=1; } });
     return s; }
   // ---------- body ----------
   function deltG(){ var g=new THREE.Group(), b=ball(.075,M.body); g.add(b); belly(g,'dF',.01,-.005,.05,.056,.064,.046); belly(g,'dS',.052,.008,0,.046,.066,.056); belly(g,'dR',.01,-.005,-.05,.056,.064,.046); return g; }
@@ -134,6 +136,8 @@ var V3 = (function(){
       var FZ=FRONTZ[o.pose], fe=0, fw=0; if(FZ){ fe=FZ.ze[0]+(FZ.ze[1]-FZ.ze[0])*st.t; fw=FZ.zw[0]+(FZ.zw[1]-FZ.zw[0])*st.t; var sn=Math.sin(Math.PI*st.t); fe+=(FZ.arcE||0)*sn; fw+=(FZ.arcW||0)*sn; }
       p.E1=V(j.E1,fe); p.W1=V(j.W1,fw); p.E2=V(j.E2,fe); p.W2=V(j.W2,fw); p.K1=V(j.K1); p.A1=V(j.A1); p.K2=V(j.K2); p.A2=V(j.A2);
       if(FZ){ ['1','2'].forEach(function(k){ var Sh=p['S'+k], e=p['E'+k], w=p['W'+k], Lu=L.ua/S, Lf=L.fa/S; var du=e.clone().sub(Sh).normalize(); p['E'+k]=Sh.clone().addScaledVector(du,Lu); var df=w.clone().sub(e).normalize(); p['W'+k]=p['E'+k].clone().addScaledVector(df,Lf); }); }
+      var AC=ACROSS[o.pose]; if(AC){ var mx=function(a,b){ return a+(b-a)*st.t; }, tn=mx(AC.turn[0],AC.turn[1])*Math.PI/180, hp=v(mx(AC.h[0][0],AC.h[1][0]),mx(AC.h[0][1],AC.h[1][1]),mx(AC.h[0][2],AC.h[1][2])+.16*Math.sin(Math.PI*st.t)); o.turn=tn;
+        ['1','2'].forEach(function(k){ var d=p['S'+k].x-p.S.x, y=p['S'+k].y, Lu=L.ua/S, Lf=L.fa/S; p['S'+k]=v(p.S.x+d*Math.cos(tn),y,p.S.z-d*Math.sin(tn)); var w=hp.clone(); w.y+=(k==='1'?.03:-.03); var to=w.clone().sub(p['S'+k]), len=Math.min(to.length(),Lu+Lf-.004); to.normalize(); var al=(Lu*Lu-Lf*Lf+len*len)/(2*len), ht=Math.sqrt(Math.max(0,Lu*Lu-al*al)), dn=v(d>0?.4:-.4,-1,0); dn.addScaledVector(to,-dn.dot(to)).normalize(); p['E'+k]=p['S'+k].clone().addScaledVector(to,al).addScaledVector(dn,ht); p['W'+k]=p['S'+k].clone().addScaledVector(to,len); }); }
       p.T1=p.A1.clone().add(v(0,0,.16)); p.T2=p.A2.clone().add(v(0,0,.16));
     } else {
       p.S=V(j.S); p.H=V(j.H); p.N=V(j.N); p.HD=V(j.HD);
@@ -155,7 +159,7 @@ var V3 = (function(){
     var latA=o.front? v(1,0,0) : o.side? v(0,1,0) : v(0,0,1); 
     B.pelvis.position.copy(p.H); if(o.side) B.pelvis.scale.set(1,1.3,.8); else B.pelvis.scale.set(o.front?1.3:1,.8,o.front?1:1.3);
     // forward vector (face direction)
-    var fwd = (o.front||o.side)? v(0,0,1) : v(sd.y,-sd.x,0); if(o.prone) fwd.negate(); fwd.normalize(); placeF(B.chest,chestA,chestB,fwd,1.22,.86); placeF(B.abs,p.H,mid,fwd,1.16,.84);
+    var fwd = (o.front||o.side)? v(0,0,1) : v(sd.y,-sd.x,0); if(o.prone) fwd.negate(); if(o.turn) fwd.set(Math.sin(o.turn),0,Math.cos(o.turn)); fwd.normalize(); placeF(B.chest,chestA,chestB,fwd,1.22,.86); placeF(B.abs,p.H,mid,fwd,1.16,.84);
     // lats on sides of chest (for back highlight)
     ['1','2'].forEach(function(s,i){ var side=o.front? v(i?-.12:.12,0,0) : o.side? v(0,i?-.13:.13,0) : v(0,0,i?-.13:.13); place(B['lat'+s], p.H.clone().addScaledVector(sd,sl*.35).add(side).addScaledVector(fwd,-.04), p.S.clone().addScaledVector(sd,-.08).add(side).addScaledVector(fwd,-.05),1,1); });
     place(B.trap,p.S1,p.S2); place(B.neck,p.S,p.N);
@@ -221,9 +225,9 @@ var V3 = (function(){
         dyn.push(function(p){ hs[0].position.copy(p.G1); hs[1].position.copy(p.G2); sp.forEach(function(c,i){ var o=v(0,(i-1)*.035,0); place(c,p.G1.clone().add(o),p.G2.clone().add(o)); }); }); }
       else if(q.type==='stick'){ var c=cyl(.016,.016,M.wood); g.add(c); dyn.push(function(p){ var a=p.G1.clone(), b2=p.G2.clone(), d3=new THREE.Vector3().subVectors(b2,a).normalize().multiplyScalar(.25); a.sub(d3); b2.add(d3); place(c,a,b2); }); }
       else if(q.type==='mini'){ var ring=new THREE.Mesh(new THREE.TorusGeometry(1,.13,10,40),M.mini); ring.castShadow=true; g.add(ring); dyn.push(function(p){ var a=p.K1.clone().lerp(p.H1,.2), b=p.K2.clone().lerp(p.H2,.2), x=a.clone().sub(b), d=x.length(); x.normalize(); var z=p.K1.clone().add(p.K2).sub(p.H1).sub(p.H2); z.addScaledVector(x,-z.dot(x)).normalize(); var y=new THREE.Vector3().crossVectors(z,x); ring.position.copy(a).lerp(b,.5); ring.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z)); ring.scale.set(d/2+.082,.09,.22); }); }
-      else if(q.type==='band'||q.type==='bandJ'){ var fr=q.from||'W1', two=(fr==='W1'||fr==='W2'), cs2=[cyl(.011,.011,M.tube,10)], hd=[]; if(two) cs2.push(cyl(.011,.011,M.tube,10)); cs2.forEach(function(c){ g.add(c); }); if(two&&q.h) hd=[1,2].map(function(){ var h=cyl(.021,.021,M.foam); h.scale.y=.13; g.add(h); return h; });
+      else if(q.type==='band'||q.type==='bandJ'){ var fr=q.from||'W1', two=(fr==='W1'||fr==='W2'), cs2=[cyl(.011,.011,M.tube,10)], hd=[]; if(two&&!q.one) cs2.push(cyl(.011,.011,M.tube,10)); cs2.forEach(function(c){ g.add(c); }); if(two&&q.h) hd=(q.one?[1]:[1,2]).map(function(){ var h=cyl(.021,.021,M.foam); h.scale.y=.13; g.add(h); return h; });
         dyn.push(function(p,j){ var b0= q.type==='bandJ'? V(j[q.to]) : V(q.to), end=function(w){ var e=b0.clone(); if(q.sp) e.z=w.z>=0?q.sp:-q.sp; return e; };
-          if(two){ [p.G1,p.G2].forEach(function(w,i){ place(cs2[i],w,end(w)); if(hd[i]){ hd[i].position.copy(w); hd[i].quaternion.setFromUnitVectors(UP,p['GA'+(i+1)]); } }); return; }
+          if(two){ (q.one?[p.G1]:[p.G1,p.G2]).forEach(function(w,i){ place(cs2[i],w,end(w)); if(hd[i]){ hd[i].position.copy(w); hd[i].quaternion.setFromUnitVectors(UP,p['GA'+(i+1)]); } }); return; }
           var a; if(fr==='A1'||fr==='A2'){ a=p[fr].clone(); a.addScaledVector(b0.clone().sub(a).normalize(),.05); place(cs2[0],a,b0); return; } a=fr==='HD'? p.HD.clone() : V(j[fr]); place(cs2[0],a,b0); }); }
     });
     return {g:g,dyn:dyn};
@@ -306,7 +310,7 @@ var V3 = (function(){
       st.walls=[];
       st.az = exDef.view==='front'? .35 : (mode==='hang'? -.9 : .6);
       if(!mode && (exDef.fixed||[]).some(function(q){return q.type==='wall';})) st.az=-.75;
-      var BK={superman:[-.6,.55],birddog:[-.6,.45],plank:[.7,.05],revcurl:[1.15],pulldown:[-.9,.15],cablefly:[1.05,.18],pushdown:[-.7,.15],tubecurl:[-.35,.15],dbbench:[1,.62],incpress:[1.1,.42],flyes:[1,.62],pushup:[1.1,-.05],dipchest:[1,.12],vkr:[1.25,.12],neckflex:[1.2,.75],necklatp:[.5,.5],bbcurl:[1.15],inccurl:[1.15,.3],ohp:[1.15],shrug:[2.6],pullapart:[2.6],revfly:[-.7,.5],bbrow:[-.5,.55],onearmrow:[-.3,.6],rdl:[-.9,.25],slrdl:[-.9,.25],dblegcurl:[-.4,.5],calfsl:[-2.2],seatcalf:[-.7,.05],hipthrust:[-.7,.02],sliderlc:[-.5,.02],bridge:[-.7,.02],crunch:[.7,.6],abduction:[-.5,.5],dbkick:[-.6,.3],skull:[-.5,.2],ohext:[-.7],neckext:[-.8,.4],facepull:[-.95,.2],legswing:[-.7],goblet:[.7],dipup:[-.8]}[pose]; if(BK){ st.az=BK[0]; if(BK[1]!=null) st.el=BK[1]; }
+      var BK={pulldown1:[-.9,.15],lowfly:[1.05,.16],chop:[-.45,.12],superman:[-.6,.55],birddog:[-.6,.45],plank:[.7,.05],revcurl:[1.15],pulldown:[-.9,.15],cablefly:[1.05,.18],pushdown:[-.7,.15],tubecurl:[-.35,.15],dbbench:[1,.62],incpress:[1.1,.42],flyes:[1,.62],pushup:[1.1,-.05],dipchest:[1,.12],vkr:[1.25,.12],neckflex:[1.2,.75],necklatp:[.5,.5],bbcurl:[1.15],inccurl:[1.15,.3],ohp:[1.15],shrug:[2.6],pullapart:[2.6],revfly:[-.7,.5],bbrow:[-.5,.55],onearmrow:[-.3,.6],rdl:[-.9,.25],slrdl:[-.9,.25],dblegcurl:[-.4,.5],calfsl:[-2.2],seatcalf:[-.7,.05],hipthrust:[-.7,.02],sliderlc:[-.5,.02],bridge:[-.7,.02],crunch:[.7,.6],abduction:[-.5,.5],dbkick:[-.6,.3],skull:[-.5,.2],ohext:[-.7],neckext:[-.8,.4],facepull:[-.95,.2],legswing:[-.7],goblet:[.7],dipup:[-.8]}[pose]; if(BK){ st.az=BK[0]; if(BK[1]!=null) st.el=BK[1]; }
       var j0=joints(exDef,0), xs=[], ys=[]; var jb=exDef.b?joints(exDef,1):j0;
       [j0,jb].forEach(function(J){ for(var k in J){ xs.push(J[k][0]); ys.push(GROUND+2-J[k][1]); } });
       st.cx=(Math.min.apply(null,xs)+Math.max.apply(null,xs))/2;
@@ -334,7 +338,7 @@ var V3 = (function(){
   }
   function settle(){ var ex=st.ex, T=ex.b?24:0, run=function(t){ st.t=t; return poseBody(st.body,joints(ex,t),st.o); }, best={1:[-1,0],2:[-1,0]}, i;
     for(i=0;i<=T;i++){ st.hk=null; st.bd=null; run(T?i/T:0); ['1','2'].forEach(function(s){ var h=st.hk[s]; if(h.str>best[s][0]+.02) best[s]=[h.str,i,h.pn.clone(),h.ga.clone(),h.gx.clone(),h.fl]; }); }
-    var PALM={revcurl:'b',bbrow:'b',rdl:'b',ohp:'f',dbbench:'d',incpress:'d',skull:'d',hipthrust:'d',bbcurl:'f',inccurl:'f',conc:'f',chinup:'b',assistpull:'b',wristcurl:'u',lateral:'i',pulldown:'f',cablefly:'i',pushdown:'f',facepull:'n'}, rule=PALM[st.o.pose];
+    var PALM={revcurl:'b',bbrow:'b',rdl:'b',ohp:'f',dbbench:'d',incpress:'d',skull:'d',hipthrust:'d',bbcurl:'f',inccurl:'f',conc:'f',chinup:'b',assistpull:'b',wristcurl:'u',lateral:'i',pulldown:'f',pulldown1:'f',lowfly:'i',cablefly:'i',pushdown:'f',facepull:'n'}, rule=PALM[st.o.pose];
     var keep={}; ['1','2'].forEach(function(s){ var q=best[s], sum=0, k; st.hk=null; st.bd=null; run(T?q[1]/T:0); for(k=q[1];k<=T;k++){ run(T?k/T:0); sum+=st.hk[s].tw; } for(k=T;k>=0;k--){ run(T?k/T:0); sum+=st.hk[s].tw; } keep[s]=st.hk[s]; });
     var p0=run(0), up=p0.S.clone().sub(p0.H).normalize(), rt=new THREE.Vector3().crossVectors(st.fwd,up), one=p0.S1.clone().sub(p0.S2), r1=one.dot(rt)>0;
     ['1','2'].forEach(function(s){ var h=keep[s]; h.xs=(s==='1')===r1?1:-1; var want= rule==='f'?st.fwd.clone(): rule==='b'?st.fwd.clone().negate(): rule==='d'?up.clone().negate(): rule==='u'?UP.clone(): rule==='n'?UP.clone().negate(): rule==='i'?one.clone().multiplyScalar(s==='1'?-1:1): null;

@@ -170,7 +170,9 @@ function curDay(){ return dayObj(cyc().day); }
 function curS(e){ return inst(cyc()).filter(function(s){ return s.ex===e.id; }); }
 function streak(){ var d={}, n=0, t=today(); sets().forEach(function(s){ d[s.d]=1; }); for(var x=addD(t,-1);d[x];x=addD(x,-1)) n++; return n; }
 function exOf(day){ return D.ex.filter(function(e){ return e.day===day; }).sort(function(a,b){ return a.order-b.order; }); }
-function exById(day,id){ return D.ex.filter(function(e){ return e.day===day&&e.id===id; })[0]||D.ex.filter(function(e){ return e.id===id; })[0]; }
+function exById(day,id){ return D.ex.filter(function(e){ return e.day===day&&e.id===id; })[0]||D.ex.filter(function(e){ return e.id===id; })[0]||OLDX[id]; }
+// تمارين اتشالت من البرنامج وليها تسجيلات قديمة
+var OLDX={pulldown:{day:'',id:'pulldown',name:'Band Lat Pulldown',type:'حبل',pose:'pulldown',rmin:10,rmax:15,sets:4,inc:0,rest:'1.5',cues:[],bad:'',muscle:''}};
 function need(e){ return +setting('phase')===1? Math.max(2,Math.round(e.sets*2/3)) : e.sets; }
 function isT(s){ return s.type==='اختبار'; }
 function doneN(e){ return curS(e).filter(function(s){ return !isT(s); }).length; }
@@ -188,7 +190,7 @@ function suggest(e){ var L=lastSes(e), sec=e.type==='ثواني'; if(!L) return 
   if(building(e)) return {w:top,r:at[0].r,msg:txt};
   var hit=at.length===ws.length&&ws.length>=Math.ceil(need(e)*2/3)&&at.every(function(s){ return s.r>=e.rmax; });
   if(hit&&B&&harder(e,top)!==top){ var n=harder(e,top); return {w:n,r:e.rmin,up:1,msg:'كمّلت كل العدّات، جرّب '+wt(e,n)}; }
-  if(hit&&e.inc&&!B) return {w:top+e.inc,r:e.rmin,up:1,msg:'كمّلت كل العدّات، زوّد لـ '+f(top+e.inc)+' كجم'};
+  if(hit&&e.inc&&!B) return {w:top+e.inc,r:e.rmin,up:1,msg:'كمّلت كل العدّات، زوّد لـ '+f(top+e.inc)+' كجم'+(PAIR.indexOf(e.id)>=0?' في الناحية':'')};
   if(hit) return {w:top,r:e.rmax,up:1,msg:'كمّلت كل العدّات، بطّأ النزول أو زوّد وزن'};
   return {w:top,r:at[0].r,msg:txt}; }
 function serTxt(a,e){ var B=isBand(e), w=a[0].w, same=a.every(function(s){ return s.w===w; }), u=e&&e.type==='ثواني'?' ثانية':' عدّة', rs=a.map(function(s){ return f(s.r); }); if(rs.every(function(r){ return r===rs[0]; })&&same) rs=[rs[0]]; if(same) return (w? wt(e,w)+(B?'':' كجم')+' × ':'')+rs.join('، ')+(w?'':u); return a.map(function(s){ return (s.w?wt(e,s.w)+' × ':'')+f(s.r); }).join('، '); }
@@ -221,7 +223,7 @@ function exCard(e){ var t=curS(e), n=need(e), c=doneN(e), g=suggest(e), I=inp(e)
   if(progT(e)) h+='<div class="chips">'+ty.map(function(x){ return '<button class="chip'+(x===ct?' on':'')+'" data-a="type" data-p="'+k+'|'+x+'">'+x+'</button>'; }).join('')+'</div><p class="mut">'+(ct==='اختبار'?'أقصى عدد نضيف مرة واحدة. الهدف '+target(e):(PROTO[e.id]||{})[ct]||'مجموعات كاملة')+'</p>';
   var rep=stepper('r',e,I.r,sec?'الثواني':'العدّات');
   if(isBand(e)) h+='<div><p class="mut" style="padding-bottom:6px">'+(isTube(e)?'لون الحبل، وممكن أكتر من واحد':'لون الأستك')+'</p><div class="chips bc">'+(isTube(e)?tubeOrder().map(function(b){ return [1<<b,TUBE[b]]; }):MINI.map(function(n,k){ return [k+1,n]; })).map(function(x){ var on=isTube(e)?I.w&x[0]:I.w===x[0]; return '<button class="chip'+(on?' on':'')+'" aria-pressed="'+!!on+'" data-a="col" data-p="'+k+'|'+x[0]+'"><i style="background:'+HEX[x[1]]+'"></i>'+x[1]+'</button>'; }).join('')+'</div></div><div style="max-width:220px;width:100%;margin:0 auto">'+rep+'</div>';
-  else h+='<div class="two">'+stepper('w',e,I.w,PAIR.indexOf(e.id)>=0?'وزن الدمبل الواحد':e.inc?'الوزن (كجم)':'وزن إضافي')+rep+'</div>';
+  else h+='<div class="two">'+stepper('w',e,I.w,PAIR.indexOf(e.id)>=0?'الطارات في كل ناحية':e.inc?'الوزن (كجم)':'وزن إضافي')+rep+'</div>';
   h+='<button class="btn" data-a="log" data-p="'+k+'">'+(ct==='اختبار'?'سجّل الاختبار':c>=n?'زوّد مجموعة':'سجّل المجموعة '+(c+1))+'</button><p class="mut" style="text-align:center'+(g.up&&!c?';color:var(--acc);font-weight:700':'')+'">'+esc(g.msg)+'</p></section>'; return h; }
 var PAIR=['dbbench','incpress','flyes','ohp','lateral','revfly','bulgarian','stepup','revlunge','inccurl','hammer','shrug'];
 function dots(e,w){ return '<span class="dt">'+wt(e,w).split(' + ').map(function(n){ return HEX[n]?'<i style="background:'+HEX[n]+'" title="'+n+'"></i>':''; }).join('')+'</span>'; }
